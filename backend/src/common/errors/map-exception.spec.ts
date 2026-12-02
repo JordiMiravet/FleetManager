@@ -72,6 +72,18 @@ describe('mapException', () => {
         ),
       );
     });
+
+    it('maps a duplicated pending invitation to 409 with a clear message', () => {
+      expect(
+        mapException(duplicateKeyError({ vehicleId: 1, invitedUserId: 1 })),
+      ).toEqual(
+        clientError(
+          409,
+          'Conflict',
+          'This user already has a pending invitation for this vehicle',
+        ),
+      );
+    });
   });
 
   describe('cast errors', () => {
