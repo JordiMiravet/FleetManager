@@ -49,5 +49,73 @@ describe('Invitations (e2e)', () => {
     vehicle = await createVehicle(t, owner.uid, { name: 'Van' });
   });
 
-  describe('POST /vehicles/:id/invitations', () => {});
+  describe('POST /vehicles/:id/invitations', () => {
+    describe('as the owner', () => {
+      it('creates a pending invitation', async () => {
+        const res = await invite(owner.uid, vehicle._id, {
+          email: guest.email,
+        }).expect(201);
+        const body = res.body as InvitationBody;
+
+        expect(body).toMatchObject({
+          vehicleId: vehicle._id,
+          vehicleName: 'Van',
+          ownerId: owner.uid,
+          ownerEmail: owner.email,
+          invitedUserId: guest.uid,
+          invitedEmail: guest.email,
+          status: 'pending',
+        });
+        expect(body._id).toEqual(expect.any(String));
+        expect(Number.isNaN(Date.parse(body.invitedAt))).toBe(false);
+      });
+
+      it('trims the email', async () => {
+        const res = await invite(owner.uid, vehicle._id, {
+          email: `  ${guest.email} `,
+        }).expect(201);
+
+        expect((res.body as InvitationBody).invitedEmail).toBe(guest.email);
+      });
+
+      it('does not give access to the invited user', async () => {
+        await invite(owner.uid, vehicle._id, { email: guest.email }).expect(
+          201,
+        );
+
+        const guestVehicles = await as(t, guest.uid)
+          .get('/vehicles')
+          .expect(200);
+        const ownerVehicle = await as(t, owner.uid)
+          .get(`/vehicles/${vehicle._id}`)
+          .expect(200);
+
+        expect(guestVehicles.body).toEqual([]);
+        expect((ownerVehicle.body as VehicleBody).users).toEqual([]);
+      });
+
+      it('allows inviting different users to the same vehicle', async () => {
+        await invite(owner.uid, vehicle._id, { email: guest.email }).expect(
+          201,
+        );
+        await invite(owner.uid, vehicle._id, { email: stranger.email }).expect(
+          201,
+        );
+      });
+
+      it('rejects a second pending invitation for the same user', async () => {
+        await invite(owner.uid, vehicle._id, { email: guest.email }).expect(
+          201,
+        );
+
+        const res = await invite(owner.uid, vehicle._id, {
+          email: guest.email,
+        }).expect(409);
+
+        expect((res.body as ErrorBody).message).toBe(
+          'This user already has a pending invitation for this vehicle',
+        );
+      });
+    });
+  });
 });
