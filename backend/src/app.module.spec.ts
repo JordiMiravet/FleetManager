@@ -12,6 +12,7 @@ import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import type { EnvironmentVariables } from './config/environment-variables';
 import { validateEnvironment } from './config/validate-environment';
 import { EventsModule } from './events/events.module';
+import { InvitationsModule } from './invitations/invitations.module';
 import { VehicleModule } from './vehicle/vehicle.module';
 
 interface MongooseAsyncOptions {
@@ -56,6 +57,10 @@ jest.mock('./events/events.module', () => ({
   EventsModule: class EventsModule {},
 }));
 
+jest.mock('./invitations/invitations.module', () => ({
+  InvitationsModule: class InvitationsModule {},
+}));
+
 jest.mock('./common/errors/all-exceptions.filter', () => ({
   AllExceptionsFilter: class AllExceptionsFilter {},
 }));
@@ -72,13 +77,14 @@ describe('AppModule', () => {
     it('imports the feature modules', () => {
       const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
 
-      expect(imports).toHaveLength(6);
+      expect(imports).toHaveLength(7);
       expect(imports).toEqual(
         expect.arrayContaining([
           FirebaseModule,
           AuthModule,
           VehicleModule,
           EventsModule,
+          InvitationsModule,
         ]),
       );
     });

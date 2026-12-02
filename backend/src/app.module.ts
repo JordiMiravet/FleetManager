@@ -13,6 +13,7 @@ import { validateEnvironment } from './config/validate-environment';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { VehicleModule } from './vehicle/vehicle.module';
 import { EventsModule } from './events/events.module';
+import { InvitationsModule } from './invitations/invitations.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { EventsModule } from './events/events.module';
     AuthModule,
     VehicleModule,
     EventsModule,
+    InvitationsModule,
   ],
   controllers: [AppController],
   providers: [

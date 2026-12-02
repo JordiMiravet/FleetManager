@@ -16,10 +16,33 @@ interface DatabaseError {
 
 const DUPLICATE_KEY_CODE = 11000;
 
+const DEFAULT_DUPLICATE_KEY_MESSAGE =
+  'A record with the same unique value already exists';
+
+const DUPLICATE_KEY_MESSAGES = new Map<string, string>([
+  ['plate', 'A vehicle with this plate already exists'],
+  [
+    'invitedUserId',
+    'This user already has a pending invitation for this vehicle',
+  ],
+]);
+
 function toDatabaseError(exception: unknown): DatabaseError {
   return typeof exception === 'object' && exception !== null
     ? (exception as DatabaseError)
     : {};
+}
+
+function duplicateKeyMessage(keyPattern: Record<string, unknown> = {}): string {
+  for (const field of Object.keys(keyPattern)) {
+    const message = DUPLICATE_KEY_MESSAGES.get(field);
+
+    if (message) {
+      return message;
+    }
+  }
+
+  return DEFAULT_DUPLICATE_KEY_MESSAGE;
 }
 
 function clientError(
@@ -56,14 +79,10 @@ export function mapException(exception: unknown): MappedException {
   const error = toDatabaseError(exception);
 
   if (error.code === DUPLICATE_KEY_CODE) {
-    const duplicatedField = Object.keys(error.keyPattern ?? {})[0];
-
     return clientError(
       HttpStatus.CONFLICT,
       'Conflict',
-      duplicatedField === 'plate'
-        ? 'A vehicle with this plate already exists'
-        : 'A record with the same unique value already exists',
+      duplicateKeyMessage(error.keyPattern),
     );
   }
 
