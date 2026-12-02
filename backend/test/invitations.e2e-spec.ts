@@ -151,5 +151,31 @@ describe('Invitations (e2e)', () => {
         );
       });
     });
+
+    describe('without being the owner', () => {
+      it('returns 403 to a shared user', async () => {
+        await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+
+        const res = await invite(guest.uid, vehicle._id, {
+          email: stranger.email,
+        }).expect(403);
+
+        expect((res.body as ErrorBody).message).toBe(
+          'Only the owner can invite users',
+        );
+      });
+
+      it('returns 404 to a user without access', async () => {
+        const res = await invite(stranger.uid, vehicle._id, {
+          email: guest.email,
+        }).expect(404);
+
+        expect((res.body as ErrorBody).message).toBe('Vehicle not found');
+      });
+
+      it('returns 404 for a vehicle that does not exist', async () => {
+        await invite(owner.uid, UNKNOWN_ID, { email: guest.email }).expect(404);
+      });
+    });
   });
 });
