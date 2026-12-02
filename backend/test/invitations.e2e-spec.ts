@@ -177,5 +177,23 @@ describe('Invitations (e2e)', () => {
         await invite(owner.uid, UNKNOWN_ID, { email: guest.email }).expect(404);
       });
     });
+
+    describe('validation', () => {
+      it.each([
+        ['an invalid email', { email: 'not-an-email' }],
+        ['a missing email', {}],
+        ['an unknown property', { email: 'a@b.com', role: 'admin' }],
+      ])('returns 400 for %s', async (_label, body) => {
+        await invite(owner.uid, vehicle._id, body).expect(400);
+      });
+
+      it('returns 400 for an invalid vehicle id', async () => {
+        const res = await invite(owner.uid, 'not-an-id', {
+          email: guest.email,
+        }).expect(400);
+
+        expect((res.body as ErrorBody).message).toBe('The id is not valid');
+      });
+    });
   });
 });
