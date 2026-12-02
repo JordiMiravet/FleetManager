@@ -117,5 +117,39 @@ describe('Invitations (e2e)', () => {
         );
       });
     });
+
+    describe('invalid invitees', () => {
+      it('returns 404 when no user exists with that email', async () => {
+        const res = await invite(owner.uid, vehicle._id, {
+          email: 'nobody@example.com',
+        }).expect(404);
+
+        expect((res.body as ErrorBody).message).toBe(
+          'User not found with this email',
+        );
+      });
+
+      it('returns 400 when the owner invites themself', async () => {
+        const res = await invite(owner.uid, vehicle._id, {
+          email: owner.email,
+        }).expect(400);
+
+        expect((res.body as ErrorBody).message).toBe(
+          'You cannot invite yourself',
+        );
+      });
+
+      it('returns 400 when the user already has access', async () => {
+        await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+
+        const res = await invite(owner.uid, vehicle._id, {
+          email: guest.email,
+        }).expect(400);
+
+        expect((res.body as ErrorBody).message).toBe(
+          'User already has access to this vehicle',
+        );
+      });
+    });
   });
 });
