@@ -67,6 +67,61 @@ export class InvitationsService {
     return invitation.save();
   }
 
+  findPending(userId: string): Promise<Invitation[]> {
+    return this.invitationModel
+      .find({ invitedUserId: userId, status: InvitationStatus.Pending })
+      .sort({ invitedAt: -1 })
+      .exec();
+  }
+
+  async accept(id: string, userId: string): Promise<Invitation> {
+    const invitation = await this.answerPending(
+      id,
+      userId,
+      InvitationStatus.Accepted,
+    );
+
+    try {
+      await this.vehicleAccessService.addUser(
+        invitation.vehicleId,
+        userId,
+        invitation.invitedEmail,
+      );
+    } catch (error) {
+      await this.invitationModel
+        .updateOne({ _id: id }, { status: InvitationStatus.Pending })
+        .exec();
+
+      throw error;
+    }
+
+    return invitation;
+  }
+
+  decline(id: string, userId: string): Promise<Invitation> {
+    return this.answerPending(id, userId, InvitationStatus.Declined);
+  }
+
+  private async answerPending(
+    id: string,
+    userId: string,
+    status: InvitationStatus,
+  ): Promise<Invitation> {
+    const invitation = await this.invitationModel
+      .findOneAndUpdate(
+        { _id: id, invitedUserId: userId, status: InvitationStatus.Pending },
+        { status },
+        { new: true },
+      )
+      .exec();
+
+    if (!invitation) {
+      throw new NotFoundException('Invitation not found');
+    }
+
+    return invitation;
+  }
+
   private async findUserByEmail(email: string) {
     try {
       return await this.firebaseService.getUserByEmail(email);
