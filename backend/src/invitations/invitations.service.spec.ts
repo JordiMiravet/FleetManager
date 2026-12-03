@@ -17,6 +17,7 @@ jest.mock('../auth/firebase/firebase.service', () => ({
 interface InvitationModelMock extends jest.Mock {
   find: jest.Mock;
   findOneAndUpdate: jest.Mock;
+  findOneAndDelete: jest.Mock;
   updateOne: jest.Mock;
 }
 
@@ -33,6 +34,7 @@ const createInvitationModelMock = (save: jest.Mock): InvitationModelMock =>
     {
       find: jest.fn(),
       findOneAndUpdate: jest.fn(),
+      findOneAndDelete: jest.fn(),
       updateOne: jest.fn(),
     },
   );
@@ -367,6 +369,142 @@ describe('InvitationsService', () => {
         HttpStatus.NOT_FOUND,
         'Invitation not found',
       );
+    });
+  });
+
+  describe('findPendingByVehicle', () => {
+    let sort: jest.Mock;
+
+    const list = (ownerId = 'owner-1') =>
+      service.findPendingByVehicle('vehicle-1', ownerId);
+
+    describe('as the owner', () => {
+      const mockInvitations = (invitations: object[]) => {
+        sort = jest.fn().mockReturnValue(resolvingQuery(invitations));
+        invitationModel.find.mockReturnValue({ sort });
+      };
+
+      beforeEach(() => {
+        findAccessibleVehicle.mockResolvedValue(buildVehicle());
+      });
+
+      it('returns the pending invitations of the vehicle', async () => {
+        const invitations = [{ _id: 'invitation-1' }];
+        mockInvitations(invitations);
+
+        await expect(list()).resolves.toBe(invitations);
+
+        expect(findAccessibleVehicle).toHaveBeenCalledWith(
+          'vehicle-1',
+          'owner-1',
+        );
+        expect(invitationModel.find).toHaveBeenCalledWith({
+          vehicleId: 'vehicle-1',
+          status: InvitationStatus.Pending,
+        });
+      });
+
+      it('sorts them from the newest to the oldest', async () => {
+        mockInvitations([]);
+
+        await list();
+
+        expect(sort).toHaveBeenCalledWith({ invitedAt: -1 });
+      });
+
+      it('returns an empty list when there are none', async () => {
+        mockInvitations([]);
+
+        await expect(list()).resolves.toEqual([]);
+      });
+    });
+
+    describe('without being the owner', () => {
+      it('rejects a vehicle the user cannot access', async () => {
+        findAccessibleVehicle.mockResolvedValue(null);
+
+        await expectHttpError(
+          list(),
+          HttpStatus.NOT_FOUND,
+          'Vehicle not found',
+        );
+        expect(invitationModel.find).not.toHaveBeenCalled();
+      });
+
+      it('rejects a shared user', async () => {
+        findAccessibleVehicle.mockResolvedValue(buildVehicle());
+
+        await expectHttpError(
+          list('user-3'),
+          HttpStatus.FORBIDDEN,
+          'Only the owner can manage the invitations of the vehicle',
+        );
+        expect(invitationModel.find).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('cancel', () => {
+    const cancel = (ownerId = 'owner-1') =>
+      service.cancel('vehicle-1', 'invitation-1', ownerId);
+
+    describe('as the owner', () => {
+      const invitation = {
+        _id: 'invitation-1',
+        vehicleId: 'vehicle-1',
+        status: InvitationStatus.Pending,
+      };
+
+      beforeEach(() => {
+        findAccessibleVehicle.mockResolvedValue(buildVehicle());
+        invitationModel.findOneAndDelete.mockReturnValue(
+          resolvingQuery(invitation),
+        );
+      });
+
+      it('deletes the pending invitation of the vehicle and returns it', async () => {
+        await expect(cancel()).resolves.toBe(invitation);
+
+        expect(invitationModel.findOneAndDelete).toHaveBeenCalledWith({
+          _id: 'invitation-1',
+          vehicleId: 'vehicle-1',
+          status: InvitationStatus.Pending,
+        });
+      });
+
+      it('reports an invitation that cannot be cancelled as not found', async () => {
+        invitationModel.findOneAndDelete.mockReturnValue(resolvingQuery(null));
+
+        await expectHttpError(
+          cancel(),
+          HttpStatus.NOT_FOUND,
+          'Invitation not found',
+        );
+      });
+    });
+
+    describe('without being the owner', () => {
+      it('rejects a vehicle the user cannot access', async () => {
+        findAccessibleVehicle.mockResolvedValue(null);
+
+        await expectHttpError(
+          cancel(),
+          HttpStatus.NOT_FOUND,
+          'Vehicle not found',
+        );
+        expect(invitationModel.findOneAndDelete).not.toHaveBeenCalled();
+      });
+
+      it('rejects a shared user', async () => {
+        findAccessibleVehicle.mockResolvedValue(buildVehicle());
+
+        await expectHttpError(
+          cancel('user-3'),
+          HttpStatus.FORBIDDEN,
+          'Only the owner can manage the invitations of the vehicle',
+        );
+        expect(invitationModel.findOneAndDelete).not.toHaveBeenCalled();
+      });
     });
   });
 });

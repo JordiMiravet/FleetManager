@@ -9,6 +9,7 @@ import { Model } from 'mongoose';
 import { isUserNotFoundError } from '../auth/firebase/firebase-errors';
 import { FirebaseService } from '../auth/firebase/firebase.service';
 import { VehicleAccessService } from '../vehicle/access/vehicle-access.service';
+import { Vehicle } from '../vehicle/schemas/vehicle.schema';
 import { InvitationStatus } from './enums/invitation-status.enum';
 import { Invitation } from './schemas/invitation.schema';
 
@@ -16,6 +17,10 @@ export interface InvitationOwner {
   uid: string;
   email: string;
 }
+
+const ONLY_OWNER_INVITES = 'Only the owner can invite users';
+const ONLY_OWNER_MANAGES =
+  'Only the owner can manage the invitations of the vehicle';
 
 @Injectable()
 export class InvitationsService {
@@ -31,18 +36,11 @@ export class InvitationsService {
     email: string,
     owner: InvitationOwner,
   ): Promise<Invitation> {
-    const vehicle = await this.vehicleAccessService.findAccessibleVehicle(
+    const vehicle = await this.findVehicleOfOwner(
       vehicleId,
       owner.uid,
+      ONLY_OWNER_INVITES,
     );
-
-    if (!vehicle) {
-      throw new NotFoundException('Vehicle not found');
-    }
-
-    if (!this.vehicleAccessService.isOwner(vehicle, owner.uid)) {
-      throw new ForbiddenException('Only the owner can invite users');
-    }
 
     const invitedUser = await this.findUserByEmail(email);
 
@@ -74,6 +72,40 @@ export class InvitationsService {
       .exec();
   }
 
+  async findPendingByVehicle(
+    vehicleId: string,
+    ownerId: string,
+  ): Promise<Invitation[]> {
+    await this.findVehicleOfOwner(vehicleId, ownerId, ONLY_OWNER_MANAGES);
+
+    return this.invitationModel
+      .find({ vehicleId, status: InvitationStatus.Pending })
+      .sort({ invitedAt: -1 })
+      .exec();
+  }
+
+  async cancel(
+    vehicleId: string,
+    invitationId: string,
+    ownerId: string,
+  ): Promise<Invitation> {
+    await this.findVehicleOfOwner(vehicleId, ownerId, ONLY_OWNER_MANAGES);
+
+    const invitation = await this.invitationModel
+      .findOneAndDelete({
+        _id: invitationId,
+        vehicleId,
+        status: InvitationStatus.Pending,
+      })
+      .exec();
+
+    if (!invitation) {
+      throw new NotFoundException('Invitation not found');
+    }
+
+    return invitation;
+  }
+
   async accept(id: string, userId: string): Promise<Invitation> {
     const invitation = await this.answerPending(
       id,
@@ -100,6 +132,27 @@ export class InvitationsService {
 
   decline(id: string, userId: string): Promise<Invitation> {
     return this.answerPending(id, userId, InvitationStatus.Declined);
+  }
+
+  private async findVehicleOfOwner(
+    vehicleId: string,
+    ownerId: string,
+    forbiddenMessage: string,
+  ): Promise<Vehicle> {
+    const vehicle = await this.vehicleAccessService.findAccessibleVehicle(
+      vehicleId,
+      ownerId,
+    );
+
+    if (!vehicle) {
+      throw new NotFoundException('Vehicle not found');
+    }
+
+    if (!this.vehicleAccessService.isOwner(vehicle, ownerId)) {
+      throw new ForbiddenException(forbiddenMessage);
+    }
+
+    return vehicle;
   }
 
   private async answerPending(

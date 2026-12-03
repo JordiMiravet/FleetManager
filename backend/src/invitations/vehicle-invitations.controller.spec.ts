@@ -17,15 +17,20 @@ jest.mock('./invitations.service', () => ({
   InvitationsService: class InvitationsService {},
 }));
 
-const createHandler = (
-  Object.getOwnPropertyDescriptor(
-    VehicleInvitationsController.prototype,
-    'create',
-  ) as PropertyDescriptor
-).value as object;
+const ROUTES: [keyof VehicleInvitationsController, RequestMethod, string][] = [
+  ['findPending', RequestMethod.GET, '/'],
+  ['create', RequestMethod.POST, '/'],
+  ['cancel', RequestMethod.DELETE, ':invitationId'],
+];
 
 describe('VehicleInvitationsController', () => {
-  const invitationsService = { create: jest.fn() };
+  const failure = new Error('Service failure');
+
+  const invitationsService = {
+    findPendingByVehicle: jest.fn(),
+    create: jest.fn(),
+    cancel: jest.fn(),
+  };
 
   let controller: VehicleInvitationsController;
 
@@ -55,11 +60,37 @@ describe('VehicleInvitationsController', () => {
       ).toEqual([FirebaseAuthGuard]);
     });
 
-    it('exposes create with POST on the root path', () => {
-      expect(Reflect.getMetadata(METHOD_METADATA, createHandler)).toBe(
-        RequestMethod.POST,
+    it.each(ROUTES)(
+      'exposes %s with the method %s on the path "%s"',
+      (name, method, path) => {
+        const handler = VehicleInvitationsController.prototype[name] as object;
+
+        expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(method);
+        expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
+      },
+    );
+  });
+
+  describe('findPending', () => {
+    it('returns the pending invitations of the vehicle', async () => {
+      const invitations = [{ _id: 'invitation-1' }];
+      invitationsService.findPendingByVehicle.mockResolvedValue(invitations);
+
+      await expect(
+        controller.findPending('vehicle-1', 'owner-1'),
+      ).resolves.toBe(invitations);
+      expect(invitationsService.findPendingByVehicle).toHaveBeenCalledWith(
+        'vehicle-1',
+        'owner-1',
       );
-      expect(Reflect.getMetadata(PATH_METADATA, createHandler)).toBe('/');
+    });
+
+    it('propagates the error of the service', async () => {
+      invitationsService.findPendingByVehicle.mockRejectedValue(failure);
+
+      await expect(controller.findPending('vehicle-1', 'owner-1')).rejects.toBe(
+        failure,
+      );
     });
   });
 
@@ -81,11 +112,34 @@ describe('VehicleInvitationsController', () => {
     });
 
     it('propagates the error of the service', async () => {
-      const failure = new Error('Service failure');
       invitationsService.create.mockRejectedValue(failure);
 
       await expect(
         controller.create('vehicle-1', body, 'owner-1', 'owner@example.com'),
+      ).rejects.toBe(failure);
+    });
+  });
+
+  describe('cancel', () => {
+    it('cancels the invitation on behalf of the owner', async () => {
+      const invitation = { _id: 'invitation-1' };
+      invitationsService.cancel.mockResolvedValue(invitation);
+
+      await expect(
+        controller.cancel('vehicle-1', 'invitation-1', 'owner-1'),
+      ).resolves.toBe(invitation);
+      expect(invitationsService.cancel).toHaveBeenCalledWith(
+        'vehicle-1',
+        'invitation-1',
+        'owner-1',
+      );
+    });
+
+    it('propagates the error of the service', async () => {
+      invitationsService.cancel.mockRejectedValue(failure);
+
+      await expect(
+        controller.cancel('vehicle-1', 'invitation-1', 'owner-1'),
       ).rejects.toBe(failure);
     });
   });
