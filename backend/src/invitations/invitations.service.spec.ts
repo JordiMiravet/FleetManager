@@ -1,8 +1,9 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { Model } from 'mongoose';
 import { FirebaseService } from '../auth/firebase/firebase.service';
 import { buildVehicle } from '../common/testing/builders';
 import { expectHttpError } from '../common/testing/expect-http-error';
+import { resolvingQuery } from '../common/testing/mongoose-mocks';
 import { VehicleAccessService } from '../vehicle/access/vehicle-access.service';
 import { InvitationStatus } from './enums/invitation-status.enum';
 import { InvitationsService } from './invitations.service';
@@ -13,6 +14,12 @@ jest.mock('../auth/firebase/firebase.service', () => ({
   FirebaseService: class FirebaseService {},
 }));
 
+interface InvitationModelMock extends jest.Mock {
+  find: jest.Mock;
+  findOneAndUpdate: jest.Mock;
+  updateOne: jest.Mock;
+}
+
 const EMAIL = 'user@example.com';
 const owner = { uid: 'owner-1', email: 'owner@example.com' };
 const invitedUser = { uid: 'user-2', email: EMAIL };
@@ -20,28 +27,36 @@ const invitedUser = { uid: 'user-2', email: EMAIL };
 const firebaseError = (code: string) =>
   Object.assign(new Error('Firebase error'), { code });
 
+const createInvitationModelMock = (save: jest.Mock): InvitationModelMock =>
+  Object.assign(
+    jest.fn().mockImplementation((data: object) => ({ ...data, save })),
+    {
+      find: jest.fn(),
+      findOneAndUpdate: jest.fn(),
+      updateOne: jest.fn(),
+    },
+  );
+
 describe('InvitationsService', () => {
   let save: jest.Mock;
-  let invitationModel: jest.Mock;
+  let invitationModel: InvitationModelMock;
   let findAccessibleVehicle: jest.Mock;
+  let addUser: jest.Mock;
   let getUserByEmail: jest.Mock;
   let service: InvitationsService;
 
-  const invite = (email = EMAIL, inviter = owner) =>
-    service.create('vehicle-1', email, inviter);
-
   beforeEach(() => {
     save = jest.fn();
-    invitationModel = jest
-      .fn()
-      .mockImplementation((data: object) => ({ ...data, save }));
+    invitationModel = createInvitationModelMock(save);
     findAccessibleVehicle = jest.fn();
+    addUser = jest.fn();
     getUserByEmail = jest.fn();
 
     service = new InvitationsService(
       invitationModel as unknown as Model<Invitation>,
       {
         findAccessibleVehicle,
+        addUser,
         isOwner: (vehicle: { userId: string }, userId: string) =>
           vehicle.userId === userId,
       } as unknown as VehicleAccessService,
@@ -50,6 +65,9 @@ describe('InvitationsService', () => {
   });
 
   describe('create', () => {
+    const invite = (email = EMAIL, inviter = owner) =>
+      service.create('vehicle-1', email, inviter);
+
     describe('as the owner', () => {
       beforeEach(() => {
         findAccessibleVehicle.mockResolvedValue(buildVehicle());
@@ -186,6 +204,169 @@ describe('InvitationsService', () => {
         expect(getUserByEmail).not.toHaveBeenCalled();
         expect(save).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('findPending', () => {
+    let sort: jest.Mock;
+
+    const mockInvitations = (invitations: object[]) => {
+      sort = jest.fn().mockReturnValue(resolvingQuery(invitations));
+      invitationModel.find.mockReturnValue({ sort });
+    };
+
+    it('returns the pending invitations of the user', async () => {
+      const invitations = [{ _id: 'invitation-1' }];
+      mockInvitations(invitations);
+
+      await expect(service.findPending('user-2')).resolves.toBe(invitations);
+
+      expect(invitationModel.find).toHaveBeenCalledWith({
+        invitedUserId: 'user-2',
+        status: InvitationStatus.Pending,
+      });
+    });
+
+    it('sorts them from the newest to the oldest', async () => {
+      mockInvitations([]);
+
+      await service.findPending('user-2');
+
+      expect(sort).toHaveBeenCalledWith({ invitedAt: -1 });
+    });
+
+    it('returns an empty list when the user has none', async () => {
+      mockInvitations([]);
+
+      await expect(service.findPending('user-2')).resolves.toEqual([]);
+    });
+  });
+
+  describe('accept', () => {
+    const invitation = {
+      _id: 'invitation-1',
+      vehicleId: 'vehicle-1',
+      invitedUserId: 'user-2',
+      invitedEmail: EMAIL,
+      status: InvitationStatus.Accepted,
+    };
+
+    const accept = () => service.accept('invitation-1', 'user-2');
+
+    beforeEach(() => {
+      invitationModel.findOneAndUpdate.mockReturnValue(
+        resolvingQuery(invitation),
+      );
+      invitationModel.updateOne.mockReturnValue(
+        resolvingQuery({ modifiedCount: 1 }),
+      );
+      addUser.mockResolvedValue(undefined);
+    });
+
+    it('marks the pending invitation of the user as accepted and returns it', async () => {
+      await expect(accept()).resolves.toBe(invitation);
+
+      expect(invitationModel.findOneAndUpdate).toHaveBeenCalledWith(
+        {
+          _id: 'invitation-1',
+          invitedUserId: 'user-2',
+          status: InvitationStatus.Pending,
+        },
+        { status: InvitationStatus.Accepted },
+        { new: true },
+      );
+    });
+
+    it('adds the user to the vehicle with the email of the invitation', async () => {
+      await accept();
+
+      expect(addUser).toHaveBeenCalledWith('vehicle-1', 'user-2', EMAIL);
+    });
+
+    it('keeps the invitation accepted when the user is added', async () => {
+      await accept();
+
+      expect(invitationModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('reports an invitation that cannot be answered as not found', async () => {
+      invitationModel.findOneAndUpdate.mockReturnValue(resolvingQuery(null));
+
+      await expectHttpError(
+        accept(),
+        HttpStatus.NOT_FOUND,
+        'Invitation not found',
+      );
+      expect(addUser).not.toHaveBeenCalled();
+      expect(invitationModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, Error]>([
+      [
+        'a vehicle that no longer exists',
+        new HttpException('Vehicle not found', HttpStatus.NOT_FOUND),
+      ],
+      ['an unexpected error', new Error('database')],
+    ])(
+      'puts the invitation back to pending when it fails with %s',
+      async (_label, failure) => {
+        addUser.mockRejectedValue(failure);
+
+        await expect(accept()).rejects.toBe(failure);
+
+        expect(invitationModel.updateOne).toHaveBeenCalledWith(
+          { _id: 'invitation-1' },
+          { status: InvitationStatus.Pending },
+        );
+      },
+    );
+  });
+
+  describe('decline', () => {
+    const invitation = {
+      _id: 'invitation-1',
+      vehicleId: 'vehicle-1',
+      status: InvitationStatus.Declined,
+    };
+
+    const decline = () => service.decline('invitation-1', 'user-2');
+
+    it('marks the pending invitation of the user as declined and returns it', async () => {
+      invitationModel.findOneAndUpdate.mockReturnValue(
+        resolvingQuery(invitation),
+      );
+
+      await expect(decline()).resolves.toBe(invitation);
+
+      expect(invitationModel.findOneAndUpdate).toHaveBeenCalledWith(
+        {
+          _id: 'invitation-1',
+          invitedUserId: 'user-2',
+          status: InvitationStatus.Pending,
+        },
+        { status: InvitationStatus.Declined },
+        { new: true },
+      );
+    });
+
+    it('does not give access to the vehicle', async () => {
+      invitationModel.findOneAndUpdate.mockReturnValue(
+        resolvingQuery(invitation),
+      );
+
+      await decline();
+
+      expect(addUser).not.toHaveBeenCalled();
+    });
+
+    it('reports an invitation that cannot be answered as not found', async () => {
+      invitationModel.findOneAndUpdate.mockReturnValue(resolvingQuery(null));
+
+      await expectHttpError(
+        decline(),
+        HttpStatus.NOT_FOUND,
+        'Invitation not found',
+      );
     });
   });
 });
