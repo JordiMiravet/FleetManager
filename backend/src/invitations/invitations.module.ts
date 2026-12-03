@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { VehicleAccessModule } from '../vehicle/access/vehicle-access.module';
+import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 import { Invitation, InvitationSchema } from './schemas/invitation.schema';
 import { VehicleInvitationsController } from './vehicle-invitations.controller';
@@ -12,7 +13,7 @@ import { VehicleInvitationsController } from './vehicle-invitations.controller';
     ]),
     VehicleAccessModule,
   ],
-  controllers: [VehicleInvitationsController],
+  controllers: [VehicleInvitationsController, InvitationsController],
   providers: [InvitationsService],
 })
 export class InvitationsModule {}
