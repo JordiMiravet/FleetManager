@@ -71,6 +71,8 @@ describe('Authentication (e2e)', () => {
       ['GET', '/invitations'],
       ['POST', `/invitations/${UNKNOWN_ID}/accept`],
       ['POST', `/invitations/${UNKNOWN_ID}/decline`],
+      ['GET', `/vehicles/${UNKNOWN_ID}/invitations`],
+      ['DELETE', `/vehicles/${UNKNOWN_ID}/invitations/${UNKNOWN_ID}`],
       ['GET', '/events'],
       ['GET', `/events/${UNKNOWN_ID}`],
       ['POST', '/events'],
