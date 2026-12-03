@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import { MongooseModule } from '@nestjs/mongoose';
 import { VehicleAccessModule } from '../vehicle/access/vehicle-access.module';
+import { InvitationsController } from './invitations.controller';
 import { InvitationsModule } from './invitations.module';
 import { InvitationsService } from './invitations.service';
 import { InvitationSchema } from './schemas/invitation.schema';
@@ -9,6 +10,10 @@ import { VehicleInvitationsController } from './vehicle-invitations.controller';
 
 jest.mock('./vehicle-invitations.controller', () => ({
   VehicleInvitationsController: class VehicleInvitationsController {},
+}));
+
+jest.mock('./invitations.controller', () => ({
+  InvitationsController: class InvitationsController {},
 }));
 
 jest.mock('./invitations.service', () => ({
@@ -34,8 +39,11 @@ const metadata = (key: string): unknown =>
   Reflect.getMetadata(key, InvitationsModule);
 
 describe('InvitationsModule', () => {
-  it('registers VehicleInvitationsController as its only controller', () => {
-    expect(metadata('controllers')).toEqual([VehicleInvitationsController]);
+  it('registers the vehicle invitations and the invitations controllers', () => {
+    expect(metadata('controllers')).toEqual([
+      VehicleInvitationsController,
+      InvitationsController,
+    ]);
   });
 
   it('provides InvitationsService', () => {

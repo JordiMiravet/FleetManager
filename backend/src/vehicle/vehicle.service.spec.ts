@@ -16,7 +16,6 @@ import { VehicleService } from './vehicle.service';
 interface VehicleModelMock extends jest.Mock {
   findOneAndUpdate: jest.Mock;
   findOneAndDelete: jest.Mock;
-  exists: jest.Mock;
 }
 
 const LOCATION = { lat: 1, lng: 2 };
@@ -31,6 +30,7 @@ describe('VehicleService', () => {
   let saveVehicle: jest.Mock;
   let findAccessibleVehicle: jest.Mock;
   let findAccessibleVehicles: jest.Mock;
+  let addUser: jest.Mock;
   let deleteByVehicle: jest.Mock;
   let service: VehicleService;
 
@@ -44,11 +44,11 @@ describe('VehicleService', () => {
       {
         findOneAndUpdate: jest.fn(),
         findOneAndDelete: jest.fn(),
-        exists: jest.fn(),
       },
     );
     findAccessibleVehicle = jest.fn();
     findAccessibleVehicles = jest.fn();
+    addUser = jest.fn();
     deleteByVehicle = jest.fn().mockResolvedValue(undefined);
 
     service = new VehicleService(
@@ -57,6 +57,7 @@ describe('VehicleService', () => {
       {
         findAccessibleVehicle,
         findAccessibleVehicles,
+        addUser,
         isOwner: (found: { userId: string }, userId: string) =>
           found.userId === userId,
         buildAccessFilter: accessFilterFor,
@@ -328,41 +329,23 @@ describe('VehicleService', () => {
     const add = () =>
       service.addUserToVehicle('vehicle-1', 'user-2', 'user@example.com');
 
-    it('adds the user with a single conditional update', async () => {
-      vehicleModel.findOneAndUpdate.mockReturnValue(
-        resolvingQuery({ _id: 'vehicle-1' }),
-      );
+    it('delegates to the access service', async () => {
+      addUser.mockResolvedValue(undefined);
 
       await expect(add()).resolves.toBeUndefined();
 
-      expect(vehicleModel.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: 'vehicle-1', 'users.userId': { $ne: 'user-2' } },
-        { $push: { users: { userId: 'user-2', email: 'user@example.com' } } },
+      expect(addUser).toHaveBeenCalledWith(
+        'vehicle-1',
+        'user-2',
+        'user@example.com',
       );
     });
 
-    describe('when the user cannot be added', () => {
-      beforeEach(() => {
-        vehicleModel.findOneAndUpdate.mockReturnValue(resolvingQuery(null));
-      });
+    it('propagates the error of the access service', async () => {
+      const failure = new Error('Service failure');
+      addUser.mockRejectedValue(failure);
 
-      it('rejects a user who already has access', async () => {
-        vehicleModel.exists.mockReturnValue(
-          resolvingQuery({ _id: 'vehicle-1' }),
-        );
-
-        await expectHttpError(
-          add(),
-          HttpStatus.BAD_REQUEST,
-          'User already has access to this vehicle',
-        );
-      });
-
-      it('rejects a vehicle that does not exist', async () => {
-        vehicleModel.exists.mockReturnValue(resolvingQuery(null));
-
-        await expectHttpError(add(), HttpStatus.NOT_FOUND, NOT_FOUND);
-      });
+      await expect(add()).rejects.toBe(failure);
     });
   });
 

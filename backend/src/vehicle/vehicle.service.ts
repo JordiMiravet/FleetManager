@@ -141,28 +141,7 @@ export class VehicleService {
     userId: string,
     email: string,
   ): Promise<void> {
-    const updatedVehicle = await this.vehicleModel
-      .findOneAndUpdate(
-        { _id: vehicleId, 'users.userId': { $ne: userId } },
-        { $push: { users: { userId, email } } },
-      )
-      .exec();
-
-    if (updatedVehicle) {
-      return;
-    }
-
-    const vehicleExists = await this.vehicleModel
-      .exists({ _id: vehicleId })
-      .exec();
-    if (!vehicleExists) {
-      throw new HttpException('Vehicle not found', HttpStatus.NOT_FOUND);
-    }
-
-    throw new HttpException(
-      'User already has access to this vehicle',
-      HttpStatus.BAD_REQUEST,
-    );
+    return this.vehicleAccessService.addUser(vehicleId, userId, email);
   }
 
   async removeUserFromVehicle(

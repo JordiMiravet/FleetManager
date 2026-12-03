@@ -95,3 +95,29 @@ export async function createEvent(
 
   return res.body as EventBody;
 }
+
+export interface InvitationBody {
+  _id: string;
+  vehicleId: string;
+  vehicleName: string;
+  ownerId: string;
+  ownerEmail: string;
+  invitedUserId: string;
+  invitedEmail: string;
+  status: string;
+  invitedAt: string;
+}
+
+export async function inviteUser(
+  t: TestApp,
+  vehicleId: string,
+  ownerUid: string,
+  email: string,
+): Promise<InvitationBody> {
+  const res = await as(t, ownerUid)
+    .post(`/vehicles/${vehicleId}/invitations`)
+    .send({ email })
+    .expect(201);
+
+  return res.body as InvitationBody;
+}

@@ -1,4 +1,6 @@
+import { HttpStatus } from '@nestjs/common';
 import { Model } from 'mongoose';
+import { expectHttpError } from '../../common/testing/expect-http-error';
 import { resolvingQuery } from '../../common/testing/mongoose-mocks';
 import { Vehicle } from '../schemas/vehicle.schema';
 import { VehicleAccessService } from './vehicle-access.service';
@@ -12,14 +14,20 @@ const withId = (id: string) => ({ _id: { toString: () => id } });
 describe('VehicleAccessService', () => {
   let find: jest.Mock;
   let findOne: jest.Mock;
+  let findOneAndUpdate: jest.Mock;
+  let exists: jest.Mock;
   let service: VehicleAccessService;
 
   beforeEach(() => {
     find = jest.fn();
     findOne = jest.fn();
+    findOneAndUpdate = jest.fn();
+    exists = jest.fn();
     service = new VehicleAccessService({
       find,
       findOne,
+      findOneAndUpdate,
+      exists,
     } as unknown as Model<Vehicle>);
   });
 
@@ -120,6 +128,44 @@ describe('VehicleAccessService', () => {
       expect(service.isOwner({ userId: 'user-1' } as Vehicle, userId)).toBe(
         expected,
       );
+    });
+  });
+
+  describe('addUser', () => {
+    const add = () =>
+      service.addUser('vehicle-1', 'user-2', 'user@example.com');
+
+    it('adds the user with a single conditional update', async () => {
+      findOneAndUpdate.mockReturnValue(resolvingQuery({ _id: 'vehicle-1' }));
+
+      await expect(add()).resolves.toBeUndefined();
+
+      expect(findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: 'vehicle-1', 'users.userId': { $ne: 'user-2' } },
+        { $push: { users: { userId: 'user-2', email: 'user@example.com' } } },
+      );
+    });
+
+    describe('when the user cannot be added', () => {
+      beforeEach(() => {
+        findOneAndUpdate.mockReturnValue(resolvingQuery(null));
+      });
+
+      it('rejects a user who already has access', async () => {
+        exists.mockReturnValue(resolvingQuery({ _id: 'vehicle-1' }));
+
+        await expectHttpError(
+          add(),
+          HttpStatus.BAD_REQUEST,
+          'User already has access to this vehicle',
+        );
+      });
+
+      it('rejects a vehicle that does not exist', async () => {
+        exists.mockReturnValue(resolvingQuery(null));
+
+        await expectHttpError(add(), HttpStatus.NOT_FOUND, 'Vehicle not found');
+      });
     });
   });
 });
