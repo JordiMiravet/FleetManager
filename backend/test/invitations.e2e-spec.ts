@@ -38,6 +38,22 @@ describe('Invitations (e2e)', () => {
     return (res.body as InvitationBody[]).map((invitation) => invitation._id);
   };
 
+  const listForVehicle = (uid: string, vehicleId: string) =>
+    as(t, uid).get(`/vehicles/${vehicleId}/invitations`);
+  const cancel = (uid: string, vehicleId: string, invitationId: string) =>
+    as(t, uid).delete(`/vehicles/${vehicleId}/invitations/${invitationId}`);
+
+  const vehiclePendingIds = async (
+    uid: string,
+    vehicleId: string,
+  ): Promise<string[]> => {
+    const res = await listForVehicle(uid, vehicleId).expect(200);
+
+    return (res.body as InvitationBody[])
+      .map((invitation) => invitation._id)
+      .sort();
+  };
+
   beforeAll(async () => {
     t = await createTestApp();
   });
@@ -474,6 +490,290 @@ describe('Invitations (e2e)', () => {
       const res = await decline(guest.uid, 'not-an-id').expect(400);
 
       expect((res.body as ErrorBody).message).toBe('The id is not valid');
+    });
+  });
+
+  describe('GET /vehicles/:id/invitations', () => {
+    describe('as the owner', () => {
+      it('lists the pending invitations of the vehicle', async () => {
+        const forGuest = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+        const forStranger = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          stranger.email,
+        );
+
+        expect(await vehiclePendingIds(owner.uid, vehicle._id)).toEqual(
+          [forGuest._id, forStranger._id].sort(),
+        );
+      });
+
+      it('returns the fields used by the frontend', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+
+        const res = await listForVehicle(owner.uid, vehicle._id).expect(200);
+
+        expect(res.body).toEqual([invitation]);
+      });
+
+      it('lists only the invitations of that vehicle', async () => {
+        const other = await createVehicle(t, owner.uid);
+        const mine = await inviteUser(t, vehicle._id, owner.uid, guest.email);
+        await inviteUser(t, other._id, owner.uid, guest.email);
+
+        expect(await vehiclePendingIds(owner.uid, vehicle._id)).toEqual([
+          mine._id,
+        ]);
+      });
+
+      it('does not list the accepted or declined invitations', async () => {
+        const toAccept = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+        const toDecline = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          stranger.email,
+        );
+        await accept(guest.uid, toAccept._id).expect(200);
+        await decline(stranger.uid, toDecline._id).expect(200);
+
+        expect(await vehiclePendingIds(owner.uid, vehicle._id)).toEqual([]);
+      });
+
+      it('returns an empty list when there are no invitations', async () => {
+        const res = await listForVehicle(owner.uid, vehicle._id).expect(200);
+
+        expect(res.body).toEqual([]);
+      });
+    });
+
+    describe('without being the owner', () => {
+      it('returns 403 to a shared user', async () => {
+        await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+
+        const res = await listForVehicle(guest.uid, vehicle._id).expect(403);
+
+        expect((res.body as ErrorBody).message).toBe(
+          'Only the owner can manage the invitations of the vehicle',
+        );
+      });
+
+      it('returns 404 to a user without access', async () => {
+        const res = await listForVehicle(stranger.uid, vehicle._id).expect(404);
+
+        expect((res.body as ErrorBody).message).toBe('Vehicle not found');
+      });
+
+      it('returns 404 for a vehicle that does not exist', async () => {
+        await listForVehicle(owner.uid, UNKNOWN_ID).expect(404);
+      });
+
+      it('returns 400 for an invalid vehicle id', async () => {
+        const res = await listForVehicle(owner.uid, 'not-an-id').expect(400);
+
+        expect((res.body as ErrorBody).message).toBe('The id is not valid');
+      });
+    });
+  });
+
+  describe('DELETE /vehicles/:id/invitations/:invitationId', () => {
+    describe('as the owner', () => {
+      it('returns the cancelled invitation', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+
+        const res = await cancel(owner.uid, vehicle._id, invitation._id).expect(
+          200,
+        );
+
+        expect(res.body).toMatchObject({
+          _id: invitation._id,
+          vehicleId: vehicle._id,
+          status: 'pending',
+        });
+      });
+
+      it('removes the invitation from both lists', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+
+        await cancel(owner.uid, vehicle._id, invitation._id).expect(200);
+
+        expect(await pendingIds(guest.uid)).toEqual([]);
+        expect(await vehiclePendingIds(owner.uid, vehicle._id)).toEqual([]);
+      });
+
+      it('does not let the recipient accept it afterwards', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+        await cancel(owner.uid, vehicle._id, invitation._id).expect(200);
+
+        await accept(guest.uid, invitation._id).expect(404);
+        expect((await as(t, guest.uid).get('/vehicles')).body).toEqual([]);
+      });
+
+      it('keeps the other invitations of the vehicle', async () => {
+        const toCancel = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+        const toKeep = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          stranger.email,
+        );
+
+        await cancel(owner.uid, vehicle._id, toCancel._id).expect(200);
+
+        expect(await vehiclePendingIds(owner.uid, vehicle._id)).toEqual([
+          toKeep._id,
+        ]);
+      });
+
+      it('lets the owner invite the user again after cancelling', async () => {
+        const first = await inviteUser(t, vehicle._id, owner.uid, guest.email);
+        await cancel(owner.uid, vehicle._id, first._id).expect(200);
+
+        const second = await inviteUser(t, vehicle._id, owner.uid, guest.email);
+
+        expect(second._id).not.toBe(first._id);
+        expect(await pendingIds(guest.uid)).toEqual([second._id]);
+      });
+    });
+
+    describe('invitations that cannot be cancelled', () => {
+      it('returns 404 for an accepted invitation', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+        await accept(guest.uid, invitation._id).expect(200);
+
+        const res = await cancel(owner.uid, vehicle._id, invitation._id).expect(
+          404,
+        );
+
+        expect((res.body as ErrorBody).message).toBe('Invitation not found');
+      });
+
+      it('returns 404 for a declined invitation', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+        await decline(guest.uid, invitation._id).expect(200);
+
+        await cancel(owner.uid, vehicle._id, invitation._id).expect(404);
+      });
+
+      it('returns 404 for an invitation that does not exist', async () => {
+        await cancel(owner.uid, vehicle._id, UNKNOWN_ID).expect(404);
+      });
+
+      it('returns 404 for an invitation of another vehicle', async () => {
+        const other = await createVehicle(t, owner.uid);
+        const invitation = await inviteUser(
+          t,
+          other._id,
+          owner.uid,
+          guest.email,
+        );
+
+        await cancel(owner.uid, vehicle._id, invitation._id).expect(404);
+
+        expect(await pendingIds(guest.uid)).toEqual([invitation._id]);
+      });
+    });
+
+    describe('without being the owner', () => {
+      it('returns 403 to a shared user and keeps the invitation', async () => {
+        await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          stranger.email,
+        );
+
+        const res = await cancel(guest.uid, vehicle._id, invitation._id).expect(
+          403,
+        );
+
+        expect((res.body as ErrorBody).message).toBe(
+          'Only the owner can manage the invitations of the vehicle',
+        );
+        expect(await pendingIds(stranger.uid)).toEqual([invitation._id]);
+      });
+
+      it('returns 404 to a user without access and keeps the invitation', async () => {
+        const invitation = await inviteUser(
+          t,
+          vehicle._id,
+          owner.uid,
+          guest.email,
+        );
+
+        await cancel(stranger.uid, vehicle._id, invitation._id).expect(404);
+
+        expect(await pendingIds(guest.uid)).toEqual([invitation._id]);
+      });
+
+      it('returns 404 for a vehicle that does not exist', async () => {
+        await cancel(owner.uid, UNKNOWN_ID, UNKNOWN_ID).expect(404);
+      });
+    });
+
+    describe('validation', () => {
+      it('returns 400 for an invalid vehicle id', async () => {
+        const res = await cancel(owner.uid, 'not-an-id', UNKNOWN_ID).expect(
+          400,
+        );
+
+        expect((res.body as ErrorBody).message).toBe('The id is not valid');
+      });
+
+      it('returns 400 for an invalid invitation id', async () => {
+        const res = await cancel(owner.uid, vehicle._id, 'not-an-id').expect(
+          400,
+        );
+
+        expect((res.body as ErrorBody).message).toBe('The id is not valid');
+      });
     });
   });
 });
