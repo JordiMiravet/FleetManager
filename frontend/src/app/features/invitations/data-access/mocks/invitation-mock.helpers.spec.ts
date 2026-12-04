@@ -45,39 +45,67 @@ describe('invitation mock helpers', () => {
     const invitedVehicle = MOCK_INVITED_VEHICLES[0];
 
     it('should append the vehicle of the invitation to the list', () => {
+      const result = addMockInvitedVehicle([existingVehicle], invitation, 'JordiTheBest');
 
+      expect(result).toHaveSize(2);
+      expect(result[1]._id).toBe(invitedVehicle._id);
     });
 
     it('should keep the vehicles that were already in the list', () => {
+      const result = addMockInvitedVehicle([existingVehicle], invitation, 'JordiTheBest');
 
+      expect(result[0]).toBe(existingVehicle);
     });
 
     it('should keep the data and the owner of the invited vehicle', () => {
+      const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
 
+      expect(added.name).toBe(invitedVehicle.name);
+      expect(added.plate).toBe(invitedVehicle.plate);
+      expect(added.userId).toBe(invitedVehicle.userId);
     });
 
     it('should add the current user to the users of the vehicle', () => {
+      const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
 
+      expect(added.users).toEqual([
+        { userId: 'JordiTheBest', email: invitation.invitedEmail },
+      ]);
     });
 
     it('should use the mock user when there is no current user', () => {
+      const [added] = addMockInvitedVehicle([], invitation);
 
+      expect(added.users).toEqual([
+        { userId: 'mock-user', email: invitation.invitedEmail },
+      ]);
     });
 
     it('should not add the vehicle when it is already in the list', () => {
+      const vehicles = [{ ...invitedVehicle }];
 
+      expect(addMockInvitedVehicle(vehicles, invitation, 'JordiTheBest')).toBe(vehicles);
     });
 
     it('should return the same list when the vehicle of the invitation is unknown', () => {
+      const unknownInvitation: VehicleInvitation = { ...invitation, vehicleId: 'unknown' };
+      const vehicles = [existingVehicle];
 
+      expect(addMockInvitedVehicle(vehicles, unknownInvitation, 'JordiTheBest')).toBe(vehicles);
     });
 
     it('should not modify the original list', () => {
+      const vehicles = [existingVehicle];
 
+      addMockInvitedVehicle(vehicles, invitation, 'JordiTheBest');
+
+      expect(vehicles).toEqual([existingVehicle]);
     });
 
     it('should not modify the mock vehicle', () => {
+      addMockInvitedVehicle([], invitation, 'JordiTheBest');
 
+      expect(invitedVehicle.users).toEqual([]);
     });
 
   });
