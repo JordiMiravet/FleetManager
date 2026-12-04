@@ -16,15 +16,25 @@ describe('invitation mock helpers', () => {
   describe('mock data', () => {
 
     it('should have an invited vehicle for every mock invitation', () => {
-
+      MOCK_INVITATIONS.forEach(invitation => {
+        expect(MOCK_INVITED_VEHICLES.some(vehicle => vehicle._id === invitation.vehicleId)).toBeTrue();
+      });
     });
 
     it('should not reuse the ids of the mock vehicles', () => {
+      const vehicleIds = MOCK_VEHICLES.map(vehicle => vehicle._id);
 
+      MOCK_INVITED_VEHICLES.forEach(vehicle => {
+        expect(vehicleIds).not.toContain(vehicle._id);
+      });
     });
 
     it('should not reuse the plates of the mock vehicles', () => {
+      const plates = MOCK_VEHICLES.map(vehicle => vehicle.plate);
 
+      MOCK_INVITED_VEHICLES.forEach(vehicle => {
+        expect(plates).not.toContain(vehicle.plate);
+      });
     });
 
   });
