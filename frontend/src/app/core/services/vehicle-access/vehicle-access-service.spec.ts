@@ -1,4 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import { Auth } from '@angular/fire/auth';
 
 import { VehicleAccessService } from './vehicle-access-service';
 
@@ -7,13 +10,14 @@ import { InvitationService } from '../../../features/invitations/data-access/inv
 import { InvitationStatus } from '../../../features/invitations/enums/invitation-status.enum';
 import { VehicleInterface } from '../../../features/vehicle/models/vehicle';
 import { VehicleInvitation } from '../../../features/invitations/models/invitation';
-import { provideHttpClient, withXhr } from '@angular/common/http';
-import { Auth } from '@angular/fire/auth';
+
+const invitationServiceMock = {
+  invitations: signal<VehicleInvitation[]>([]),
+};
 
 describe('VehicleAccessService', () => {
   let service: VehicleAccessService;
   let vehicleService: VehicleService;
-  let invitationService: InvitationService;
 
   const authMock = {
     currentUser: {
@@ -39,18 +43,20 @@ describe('VehicleAccessService', () => {
     status,
     invitedAt: '2026-08-10',
   });
-  
+
   beforeEach(() => {
+    invitationServiceMock.invitations.set([]);
+
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withXhr()),
         { provide: Auth, useValue: authMock },
+        { provide: InvitationService, useValue: invitationServiceMock },
       ]
     });
 
     service = TestBed.inject(VehicleAccessService);
     vehicleService = TestBed.inject(VehicleService);
-    invitationService = TestBed.inject(InvitationService);
   });
 
   it('should be created', () => {
@@ -61,7 +67,6 @@ describe('VehicleAccessService', () => {
 
     it('should show vehicles without any associated invitation', () => {
       vehicleService.vehicles.set([buildVehicle('1')]);
-      (invitationService as any)._invitations.set([]);
 
       expect(service.visibleVehicles()).toEqual([buildVehicle('1')]);
     });
@@ -72,7 +77,7 @@ describe('VehicleAccessService', () => {
 
     it('should show vehicles with an accepted invitation', () => {
       vehicleService.vehicles.set([buildVehicle('1')]);
-      (invitationService as any)._invitations.set([
+      invitationServiceMock.invitations.set([
         buildInvitation('1', InvitationStatus.Accepted),
       ]);
 
@@ -81,7 +86,7 @@ describe('VehicleAccessService', () => {
 
     it('should hide vehicles with a pending invitation', () => {
       vehicleService.vehicles.set([buildVehicle('1')]);
-      (invitationService as any)._invitations.set([
+      invitationServiceMock.invitations.set([
         buildInvitation('1', InvitationStatus.Pending),
       ]);
 
@@ -90,7 +95,7 @@ describe('VehicleAccessService', () => {
 
     it('should hide vehicles with a declined invitation', () => {
       vehicleService.vehicles.set([buildVehicle('1')]);
-      (invitationService as any)._invitations.set([
+      invitationServiceMock.invitations.set([
         buildInvitation('1', InvitationStatus.Declined),
       ]);
 
@@ -108,7 +113,7 @@ describe('VehicleAccessService', () => {
         buildVehicle('3'),
         buildVehicle('4'),
       ]);
-      (invitationService as any)._invitations.set([
+      invitationServiceMock.invitations.set([
         buildInvitation('2', InvitationStatus.Accepted),
         buildInvitation('3', InvitationStatus.Pending),
         buildInvitation('4', InvitationStatus.Declined),
@@ -120,18 +125,17 @@ describe('VehicleAccessService', () => {
 
   });
 
-  describe('when an invitation changes', () => {
+  describe('when the invitations change', () => {
 
-    it('should update reactively when an invitation is accepted', () => {
+    it('should update reactively when an invitation leaves the list', () => {
       vehicleService.vehicles.set([buildVehicle('1')]);
-      (invitationService as any)._invitations.set([
+      invitationServiceMock.invitations.set([
         buildInvitation('1', InvitationStatus.Pending),
       ]);
 
       expect(service.visibleVehicles()).toEqual([]);
 
-      const [invitation] = invitationService.invitations();
-      invitationService.acceptInvitation(invitation._id);
+      invitationServiceMock.invitations.set([]);
 
       expect(service.visibleVehicles()).toEqual([buildVehicle('1')]);
     });
