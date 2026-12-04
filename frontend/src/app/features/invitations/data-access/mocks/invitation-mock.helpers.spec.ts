@@ -39,4 +39,47 @@ describe('invitation mock helpers', () => {
 
   });
 
+  describe('addMockInvitedVehicle', () => {
+
+    const invitation = MOCK_INVITATIONS[0];
+    const invitedVehicle = MOCK_INVITED_VEHICLES[0];
+
+    it('should append the vehicle of the invitation to the list', () => {
+
+    });
+
+    it('should keep the vehicles that were already in the list', () => {
+
+    });
+
+    it('should keep the data and the owner of the invited vehicle', () => {
+
+    });
+
+    it('should add the current user to the users of the vehicle', () => {
+
+    });
+
+    it('should use the mock user when there is no current user', () => {
+
+    });
+
+    it('should not add the vehicle when it is already in the list', () => {
+
+    });
+
+    it('should return the same list when the vehicle of the invitation is unknown', () => {
+
+    });
+
+    it('should not modify the original list', () => {
+
+    });
+
+    it('should not modify the mock vehicle', () => {
+
+    });
+
+  });
+
 });
