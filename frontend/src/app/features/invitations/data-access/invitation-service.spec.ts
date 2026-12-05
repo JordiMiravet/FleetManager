@@ -130,7 +130,7 @@ describe('InvitationService', () => {
 
       createService();
 
-      httpMock.expectNone(API_URL);
+      expect(httpMock.match(API_URL)).toHaveSize(0);
     });
 
     it('should load the invitations when the user logs in', () => {
@@ -326,7 +326,7 @@ describe('InvitationService', () => {
 
       service.acceptInvitation(mockInvitation._id);
 
-      httpMock.expectNone(`${API_URL}/${mockInvitation._id}/accept`);
+      expect(httpMock.match(`${API_URL}/${mockInvitation._id}/accept`)).toHaveSize(0);
     });
 
     it('should remove the accepted invitation from the list', () => {
@@ -451,7 +451,7 @@ describe('InvitationService', () => {
 
       service.declineInvitation(mockInvitation._id);
 
-      httpMock.expectNone(`${API_URL}/${mockInvitation._id}/decline`);
+      expect(httpMock.match(`${API_URL}/${mockInvitation._id}/decline`)).toHaveSize(0);
     });
 
     it('should remove the declined invitation from the list', () => {
