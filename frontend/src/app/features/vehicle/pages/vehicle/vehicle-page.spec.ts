@@ -3,9 +3,17 @@ import { By } from '@angular/platform-browser';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Auth } from '@angular/fire/auth';
+import { signal } from '@angular/core';
 
 import { VehiclePageComponent } from './vehicle-page';
 import { VehicleViewComponent } from '../../components/vehicle-view/vehicle-view';
+
+import { InvitationService } from '../../../invitations/data-access/invitation-service';
+import { VehicleInvitation } from '../../../invitations/models/invitation';
+
+const invitationServiceMock = {
+  invitations: signal<VehicleInvitation[]>([]),
+};
 
 describe('VehiclePageComponent', () => {
   let component: VehiclePageComponent;
@@ -25,6 +33,7 @@ describe('VehiclePageComponent', () => {
       imports: [ VehiclePageComponent ],
       providers: [
         { provide: Auth, useValue: authMock },
+        { provide: InvitationService, useValue: invitationServiceMock },
         provideHttpClient(withXhr()),
         provideHttpClientTesting()
       ]
