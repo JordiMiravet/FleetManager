@@ -4,6 +4,15 @@ import { signal, WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { AuthService } from '../../../features/auth/data-access/auth-service';
+import { InvitationService } from '../../../features/invitations/data-access/invitation-service';
+import { VehicleInvitation } from '../../../features/invitations/models/invitation';
+
+const invitationServiceMock = {
+  pendingInvitations: signal<VehicleInvitation[]>([]),
+  pendingCount: signal(0),
+  acceptInvitation: jasmine.createSpy('acceptInvitation'),
+  declineInvitation: jasmine.createSpy('declineInvitation'),
+};
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -26,6 +35,7 @@ describe('HeaderComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authServiceMock},
+        { provide: InvitationService, useValue: invitationServiceMock },
       ]
     }).compileComponents();
 

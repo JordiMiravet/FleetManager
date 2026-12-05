@@ -1,48 +1,70 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { computed, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 
 import { NotificationBellComponent } from './notification-bell';
 
-import { InvitationService } from '../../../../features/invitations/data-access/invitation-service';
-import { InvitationStatus } from '../../../../features/invitations/enums/invitation-status.enum';
-import { VehicleInvitation } from '../../../../features/invitations/models/invitation';
+import { InvitationService } from '../../data-access/invitation-service';
+import { InvitationStatus } from '../../enums/invitation-status.enum';
+import { VehicleInvitation } from '../../models/invitation';
+
+const buildInvitation = (id: string): VehicleInvitation => ({
+  _id: id,
+  vehicleId: `vehicle-${id}`,
+  vehicleName: `Vehicle ${id}`,
+  ownerId: 'owner-1',
+  ownerEmail: 'owner1@fleetmanager.dev',
+  invitedEmail: 'you@fleetmanager.dev',
+  status: InvitationStatus.Pending,
+  invitedAt: '2026-08-10',
+});
+
+const pendingInvitationsSignal = signal<VehicleInvitation[]>([]);
+
+const invitationServiceMock = {
+  pendingInvitations: pendingInvitationsSignal.asReadonly(),
+  pendingCount: computed(() => pendingInvitationsSignal().length),
+  acceptInvitation: jasmine.createSpy('acceptInvitation'),
+  declineInvitation: jasmine.createSpy('declineInvitation'),
+};
 
 describe('NotificationBellComponent', () => {
   let component: NotificationBellComponent;
   let fixture: ComponentFixture<NotificationBellComponent>;
-  let invitationService: InvitationService;
-
-  const buildInvitation = (
-    status: InvitationStatus
-  ): VehicleInvitation => ({
-    _id: crypto.randomUUID(),
-    vehicleId: '1',
-    vehicleName: 'Ferrari LaFerrari',
-    ownerId: 'owner-1',
-    ownerEmail: 'owner1@fleetmanager.dev',
-    invitedEmail: 'you@fleetmanager.dev',
-    status,
-    invitedAt: '2026-08-10',
-  });
-
-  const getAcceptButton = (): HTMLElement | null => fixture.nativeElement.querySelector('.invitation-card__button--accept');
-  const getDeclineButton = (): HTMLElement | null => fixture.nativeElement.querySelector('.invitation-card__button--decline');
 
   const getButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('button.notification-bell');
   const getBadge = (): HTMLElement | null => fixture.nativeElement.querySelector('.notification-bell__badge');
+  const getIcon = (): HTMLElement | null => fixture.nativeElement.querySelector('i.pi-bell');
   const getDropdown = (): HTMLElement | null => fixture.nativeElement.querySelector('app-notification-dropdown');
   const getCards = (): NodeListOf<Element> => fixture.nativeElement.querySelectorAll('app-invitation-card');
-  const getIcon = (): HTMLElement | null => fixture.nativeElement.querySelector('i.pi-bell');
   const getEmptyMessage = (): HTMLElement | null => fixture.nativeElement.querySelector('.notification-dropdown__empty');
+  const getAcceptButtons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__button--accept');
+  const getDeclineButtons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__button--decline');
+
+  const setPending = (...ids: string[]): void => {
+    pendingInvitationsSignal.set(ids.map(id => buildInvitation(id)));
+    fixture.detectChanges();
+  };
+
+  const openPanel = (): void => {
+    getButton().click();
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
+    pendingInvitationsSignal.set([]);
+    invitationServiceMock.acceptInvitation.calls.reset();
+    invitationServiceMock.declineInvitation.calls.reset();
+
     await TestBed.configureTestingModule({
       imports: [ NotificationBellComponent ],
+      providers: [
+        { provide: InvitationService, useValue: invitationServiceMock },
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(NotificationBellComponent);
     component = fixture.componentInstance;
-    invitationService = TestBed.inject(InvitationService);
 
     fixture.detectChanges();
   });
@@ -61,46 +83,27 @@ describe('NotificationBellComponent', () => {
 
   describe('badge', () => {
 
-    it('should not render when all invitations are non-pending', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Accepted),
-        buildInvitation(InvitationStatus.Declined),
-      ]);
-      fixture.detectChanges();
-
+    it('should not render when there are no pending invitations', () => {
       expect(getBadge()).toBeNull();
     });
 
     it('should render the pending count when there are pending invitations', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
+      setPending('1', '2');
 
       expect(getBadge()?.textContent?.trim()).toBe('2');
     });
 
     it('should hide the badge from assistive technologies', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
+      setPending('1');
 
       expect(getBadge()?.getAttribute('aria-hidden')).toBe('true');
     });
 
-    it('should update reactively when an invitation is accepted', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
-
+    it('should update when the pending invitations change', () => {
+      setPending('1');
       expect(getBadge()?.textContent?.trim()).toBe('1');
 
-      const [pending] = invitationService.pendingInvitations();
-      invitationService.acceptInvitation(pending._id);
-      fixture.detectChanges();
+      setPending();
 
       expect(getBadge()).toBeNull();
     });
@@ -109,19 +112,13 @@ describe('NotificationBellComponent', () => {
 
   describe('aria-label', () => {
 
-    it('should mention pending count when there are pending invitations', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
+    it('should mention the pending count when there are pending invitations', () => {
+      setPending('1');
 
       expect(getButton().getAttribute('aria-label')).toContain('1 pending');
     });
 
-    it('should not mention pending count when there are no pending invitations', () => {
-      (invitationService as any)._invitations.set([]);
-      fixture.detectChanges();
-
+    it('should not mention the pending count when there are no pending invitations', () => {
       expect(getButton().getAttribute('aria-label')).not.toContain('pending');
     });
 
@@ -134,24 +131,20 @@ describe('NotificationBellComponent', () => {
     });
 
     it('should render the dropdown after clicking the bell', () => {
-      getButton().click();
-      fixture.detectChanges();
+      openPanel();
 
       expect(getDropdown()).not.toBeNull();
     });
 
     it('should close the dropdown when clicking the bell again', () => {
-      getButton().click();
-      fixture.detectChanges();
-      getButton().click();
-      fixture.detectChanges();
+      openPanel();
+      openPanel();
 
       expect(getDropdown()).toBeNull();
     });
 
     it('should close the dropdown when it emits panelClose', () => {
-      getButton().click();
-      fixture.detectChanges();
+      openPanel();
 
       const dropdown = fixture.debugElement.query(By.css('app-notification-dropdown'));
       dropdown.componentInstance.panelClose.emit();
@@ -160,11 +153,10 @@ describe('NotificationBellComponent', () => {
       expect(getDropdown()).toBeNull();
     });
 
-    it('should set aria-expanded based on panel state', () => {
+    it('should set aria-expanded based on the panel state', () => {
       expect(getButton().getAttribute('aria-expanded')).toBe('false');
 
-      getButton().click();
-      fixture.detectChanges();
+      openPanel();
 
       expect(getButton().getAttribute('aria-expanded')).toBe('true');
     });
@@ -174,171 +166,71 @@ describe('NotificationBellComponent', () => {
   describe('invitation list rendering', () => {
 
     it('should render one card per pending invitation', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-        buildInvitation(InvitationStatus.Pending),
-        buildInvitation(InvitationStatus.Accepted),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
+      setPending('1', '2');
+      openPanel();
 
       expect(getCards()).toHaveSize(2);
     });
 
-    it('should not render accepted or declined invitations', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Accepted),
-        buildInvitation(InvitationStatus.Declined),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
-
-      expect(getCards()).toHaveSize(0);
-    });
-
-    it('should show the dropdown empty state when there are no pending invitations', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Accepted),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
+    it('should show the empty state when there are no pending invitations', () => {
+      openPanel();
 
       expect(getEmptyMessage()?.textContent?.trim()).toBe('No pending invitations');
     });
 
-    it('should not show the dropdown empty state when there are pending invitations', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
+    it('should not show the empty state when there are pending invitations', () => {
+      setPending('1');
+      openPanel();
 
       expect(getEmptyMessage()).toBeNull();
     });
 
-  });
+    it('should update the cards while the panel is open', () => {
+      setPending('1', '2');
+      openPanel();
 
-  describe('accepting an invitation', () => {
+      setPending('2');
 
-    it('should call acceptInvitation on the service when a card emits accept', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
-
-      spyOn(invitationService, 'acceptInvitation').and.callThrough();
-
-      const [pending] = invitationService.pendingInvitations();
-      getAcceptButton()?.click();
-
-      expect(invitationService.acceptInvitation).toHaveBeenCalledWith(pending._id);
-    });
-
-    it('should remove the invitation from the rendered list after accepting', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
-
-      getAcceptButton()?.click();
-      fixture.detectChanges();
-
-      expect(getCards()).toHaveSize(0);
-    });
-
-    it('should update the badge count after accepting', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
-
-      getAcceptButton()?.click();
-      fixture.detectChanges();
-
-      expect(getBadge()).toBeNull();
+      expect(getCards()).toHaveSize(1);
     });
 
   });
 
-  describe('declining an invitation', () => {
+  describe('answering an invitation', () => {
 
-    it('should call declineInvitation on the service when a card emits decline', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
-
-      getButton().click();
-      fixture.detectChanges();
-
-      spyOn(invitationService, 'declineInvitation').and.callThrough();
-
-      const [pending] = invitationService.pendingInvitations();
-      getDeclineButton()?.click();
-
-      expect(invitationService.declineInvitation).toHaveBeenCalledWith(pending._id);
+    beforeEach(() => {
+      setPending('1', '2');
+      openPanel();
     });
 
-    it('should remove the invitation from the rendered list after declining', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
+    it('should call acceptInvitation with the id when a card emits accept', () => {
+      getAcceptButtons()[0].click();
 
-      getButton().click();
-      fixture.detectChanges();
-
-      getDeclineButton()?.click();
-      fixture.detectChanges();
-
-      expect(getCards()).toHaveSize(0);
+      expect(invitationServiceMock.acceptInvitation).toHaveBeenCalledOnceWith('1');
     });
 
-    it('should update the badge count after declining', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
+    it('should call declineInvitation with the id when a card emits decline', () => {
+      getDeclineButtons()[0].click();
 
-      getButton().click();
-      fixture.detectChanges();
-
-      getDeclineButton()?.click();
-      fixture.detectChanges();
-
-      expect(getBadge()).toBeNull();
+      expect(invitationServiceMock.declineInvitation).toHaveBeenCalledOnceWith('1');
     });
 
-    it('should not have changed the invitation status to accepted', () => {
-      (invitationService as any)._invitations.set([
-        buildInvitation(InvitationStatus.Pending),
-      ]);
-      fixture.detectChanges();
+    it('should not decline the invitation when accepting it', () => {
+      getAcceptButtons()[0].click();
 
-      getButton().click();
-      fixture.detectChanges();
+      expect(invitationServiceMock.declineInvitation).not.toHaveBeenCalled();
+    });
 
-      const [pending] = invitationService.pendingInvitations();
-      getDeclineButton()?.click();
+    it('should not accept the invitation when declining it', () => {
+      getDeclineButtons()[0].click();
 
-      expect(invitationService.acceptedInvitations().some(i => i._id === pending._id)).toBeFalse();
+      expect(invitationServiceMock.acceptInvitation).not.toHaveBeenCalled();
+    });
+
+    it('should answer the invitation of the card that was clicked', () => {
+      getAcceptButtons()[1].click();
+
+      expect(invitationServiceMock.acceptInvitation).toHaveBeenCalledOnceWith('2');
     });
 
   });
