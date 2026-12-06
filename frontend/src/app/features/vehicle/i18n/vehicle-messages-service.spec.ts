@@ -20,27 +20,15 @@ describe('VehicleMessagesService', () => {
     expect(service).toBeTruthy();
   });
 
-  describe('header', () => {
+  describe('header and actions', () => {
 
-    it('should expose the expected messages', () => {
-      expect(service.header).toEqual({
-        title: 'My Garage',
-        actions: {
-          create: 'Add Vehicle',
-        },
-      });
+    it('should have the header texts', () => {
+      expect(service.header.title).toBe('My Garage');
+      expect(service.header.actions.create).toBe('Add Vehicle');
     });
 
-  });
-
-  describe('actions', () => {
-
-    it('should expose the expected vehicle action messages', () => {
-      expect(service.actions).toEqual({
-        vehicle: {
-          add: 'Add vehicle',
-        },
-      });
+    it('should have the add vehicle action', () => {
+      expect(service.actions.vehicle.add).toBe('Add vehicle');
     });
 
   });
