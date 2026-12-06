@@ -29,8 +29,9 @@ export class ManageVehicleUsersModalComponent {
   email = signal('');
   loading = signal(false);
   error = signal('');
+  success = signal('');
 
-  addUser = output<string>();
+  inviteUser = output<string>();
   removeUser = output<string>();
   modalCancel = output<void>();
 
@@ -45,26 +46,37 @@ export class ManageVehicleUsersModalComponent {
   onSubmit(): void {
     const emailValue = this.email().trim();
 
+    this.success.set('');
+
     if (!emailValue) return this.error.set(this.usersMsg.errors.emailRequired);
     if (!this.isValidEmail(emailValue)) return this.error.set(this.usersMsg.errors.invalidEmail);
 
     this.error.set('');
     this.loading.set(true);
-    this.addUser.emit(emailValue);
+    this.inviteUser.emit(emailValue);
   }
   
   onRemoveUser(userId: string): void {
     this.removeUser.emit(userId);
   }
 
+  setSuccess(email: string): void {
+    this.success.set(this.usersMsg.success.invitationSent(email));
+    this.error.set('');
+    this.email.set('');
+    this.loading.set(false);
+  }
+
   setError(message: string): void {
     this.error.set(message);
+    this.success.set('');
     this.loading.set(false);
   }
 
   resetModal(): void {
     this.loading.set(false);
     this.error.set('');
+    this.success.set('');
     this.email.set('');
   }
 
