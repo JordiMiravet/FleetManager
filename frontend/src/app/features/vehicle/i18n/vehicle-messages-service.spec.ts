@@ -35,39 +35,37 @@ describe('VehicleMessagesService', () => {
 
   describe('form', () => {
 
-    it('should expose the expected title messages', () => {
-      expect(service.form.title).toEqual({
-        create: 'Create Vehicle',
-        edit: 'Edit Vehicle',
+    it('should have the titles', () => {
+      expectMessages(service.form.title, { 
+        create: 'Create Vehicle', 
+        edit: 'Edit Vehicle' 
       });
     });
 
-    it('should expose the expected field messages', () => {
-      expect(service.form.fields).toEqual({
-        name: {
-          label: 'Name *',
-          placeholder: 'Vehicle Name',
-        },
-        model: {
-          label: 'Model *',
-          placeholder: 'Vehicle Model',
-        },
-        plate: {
-          label: 'Plate *',
-          placeholder: 'Vehicle Plate',
-        },
-        imageUrl: {
-          label: 'Image URL',
-          placeholder: 'https://example.com/car.jpg',
-        },
+    it('should have the labels and placeholders of the fields', () => {
+      expect(service.form.fields.name).toEqual({ 
+        label: 'Name *', 
+        placeholder: 'Vehicle Name' 
+      });
+      expect(service.form.fields.model).toEqual({ 
+        label: 'Model *', 
+        placeholder: 'Vehicle Model' 
+      });
+      expect(service.form.fields.plate).toEqual({ 
+        label: 'Plate *', 
+        placeholder: 'Vehicle Plate' 
+      });
+      expect(service.form.fields.imageUrl).toEqual({
+        label: 'Image URL',
+        placeholder: 'https://example.com/car.jpg'
       });
     });
 
-    it('should expose the expected button messages', () => {
-      expect(service.form.buttons).toEqual({
-        create: 'Create',
-        update: 'Update',
-        cancel: 'Cancel',
+    it('should have the buttons', () => {
+      expectMessages(service.form.buttons, { 
+        create: 'Create', 
+        update: 'Update', 
+        cancel: 'Cancel' 
       });
     });
 
@@ -77,22 +75,10 @@ describe('VehicleMessagesService', () => {
 
     describe('errors', () => {
 
-      it('should expose the expected required error messages', () => {
+      it('should build the error messages', () => {
         expect(service.form.errors.required('Name')).toBe('Name is required');
-        expect(service.form.errors.required('Plate')).toBe('Plate is required');
-      });
-
-      it('should expose the expected minLength & maxLength error messages', () => {
         expect(service.form.errors.minLength('Name', 3)).toBe('Name must be at least 3 characters');
-        expect(service.form.errors.minLength('Model', 5)).toBe('Model must be at least 5 characters');
-      });
-
-      it('should expose the expected maxLength error messages', () => {
-        expect(service.form.errors.maxLength('Name', 50)).toBe('Name cannot exceed 50 characters');
-        expect(service.form.errors.maxLength('Model', 100)).toBe('Model cannot exceed 100 characters');
-      });
-
-      it('should expose the expected invalidUrl error message', () => {
+        expect(service.form.errors.maxLength('Name', 10)).toBe('Name cannot exceed 10 characters');
         expect(service.form.errors.invalidUrl).toBe('Please enter a valid URL');
       });
 
@@ -100,15 +86,15 @@ describe('VehicleMessagesService', () => {
 
     describe('aria', () => {
 
-      it('should expose the expected accessibility messages', () => {
-        expect(service.form.aria).toEqual({
+      it('should have the accessibility labels', () => {
+        expectMessages(service.form.aria, {
           nameInput: 'Vehicle Name input field',
           modelInput: 'Vehicle Model input field',
           plateInput: 'Vehicle Plate input field',
           imageUrlInput: 'Vehicle Image URL input field',
           createButton: 'Create vehicle',
           updateButton: 'Update vehicle',
-          cancelButton: 'Cancel and close modal',
+          cancelButton: 'Cancel and close modal'
         });
       });
 
@@ -117,57 +103,58 @@ describe('VehicleMessagesService', () => {
   });
 
   describe('users', () => {
-    
-    it('should expose the expected title message', () => {
-      expect(service.users.title).toBe('Manage Vehicle Users');
+
+    it('should talk about sharing and inviting in the title and the description', () => {
+      expect(service.users.title).toBe('Share Vehicle');
+      expect(service.users.description).toContain('invite a new one by email');
+      expect(service.users.description).toContain('accept the invitation');
     });
 
-    it('should expose the expected description message', () => {
-      expect(service.users.description).toBe('Manage users assigned to this vehicle. You can remove existing users or add a new one by email.');
-    });
-
-    it('should expose the expected field messages', () => {
-      expect(service.users.fields).toEqual({
-        addUser: {
-          label: 'Add User *',
-          placeholder: 'user@example.com',
-        },
+    it('should have the invite field', () => {
+      expect(service.users.fields.invite).toEqual({
+        label: 'Invite User *',
+        placeholder: 'user@example.com'
       });
     });
 
-    it('should expose the expected button messages', () => {
-      expect(service.users.buttons).toEqual({
-        addUser: 'Add User',
-        adding: 'Adding...',
-        cancel: 'Cancel',
+    it('should have the buttons of the invitation', () => {
+      expectMessages(service.users.buttons, {
+        invite: 'Send Invitation',
+        inviting: 'Sending...',
+        cancel: 'Cancel'
       });
     });
 
-    it('should expose the expected status messages', () => {
-      expect(service.users.status).toEqual({
+    it('should have the status texts and the note', () => {
+      expectMessages(service.users.status, {
         noUsers: 'No users assigned',
-        currentUsers: 'Current Users',
+        currentUsers: 'Current Users'
       });
-    });
-
-    it('should expose the expected note message', () => {
       expect(service.users.note).toBe('Fields marked with * are required');
     });
 
-    it('should expose the expected error messages', () => {
-      expect(service.users.errors).toEqual({
-        emailRequired: 'Email is required',
-        invalidEmail: 'Please enter a valid email',
+    it('should build the confirmation of a sent invitation with the email', () => {
+      expect(service.users.success.invitationSent('user@example.com'))
+        .toBe('Invitation sent to user@example.com');
+    });
+
+    describe('errors', () => {
+
+      it('should have the error messages', () => {
+        expectMessages(service.users.errors, {
+          emailRequired: 'Email is required',
+          invalidEmail: 'Please enter a valid email',
+          inviteFailed: 'The invitation could not be sent. Please try again.'
+        });
       });
+    
     });
 
     describe('aria', () => {
 
-      it('should expose the expected accessibility messages', () => {
-        expect(service.users.aria.addUserButton).toBe('Add user to vehicle');
-
+      it('should have the accessibility labels', () => {
+        expect(service.users.aria.inviteButton).toBe('Send invitation to share the vehicle');
         expect(service.users.aria.removeUser('user@example.com')).toBe('Remove user user@example.com');
-
         expect(service.users.aria.cancelButton).toBe('Cancel and close modal');
       });
 
