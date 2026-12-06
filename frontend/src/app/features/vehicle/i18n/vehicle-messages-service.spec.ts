@@ -2,6 +2,12 @@ import { TestBed } from '@angular/core/testing';
 
 import { VehicleMessagesService } from './vehicle-messages-service';
 
+function expectMessages(actual: object, expected: Record<string, string>): void {
+  Object.entries(expected).forEach(([key, value]) => {
+    expect((actual as Record<string, unknown>)[key]).withContext(key).toBe(value);
+  });
+}
+
 describe('VehicleMessagesService', () => {
   let service: VehicleMessagesService;
 
