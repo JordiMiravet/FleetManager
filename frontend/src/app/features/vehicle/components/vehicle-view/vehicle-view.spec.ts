@@ -29,7 +29,7 @@ const vehicleServiceMock = {
   addVehicle: jasmine.createSpy('addVehicle'),
   updateVehicle: jasmine.createSpy('updateVehicle'),
   deleteVehicle: jasmine.createSpy('deleteVehicle'),
-  addUserToVehicle: jasmine.createSpy('addUserToVehicle'),
+  inviteUser: jasmine.createSpy('inviteUser'),
   removeUserFromVehicle: jasmine.createSpy('removeUserFromVehicle'),
 };
 
@@ -83,7 +83,7 @@ describe('VehicleViewComponent', () => {
     vehicleServiceMock.addVehicle.calls.reset();
     vehicleServiceMock.updateVehicle.calls.reset();
     vehicleServiceMock.deleteVehicle.calls.reset();
-    vehicleServiceMock.addUserToVehicle.calls.reset();
+    vehicleServiceMock.inviteUser.calls.reset();
     vehicleServiceMock.removeUserFromVehicle.calls.reset();
     vehicleAccessServiceMock.visibleVehicles.set([]);
     VehicleModalServiceMock.openCreate.calls.reset();
