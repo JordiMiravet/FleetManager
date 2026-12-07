@@ -424,7 +424,7 @@ describe('VehicleViewComponent', () => {
 
   });
 
-  describe('Add user to vehicle', () => {
+  describe('Invite user to vehicle', () => {
 
     it('should set selectedVehicle and open user management modal', () => {
       component.openAddUserModal(vehicleMock);
@@ -433,51 +433,67 @@ describe('VehicleViewComponent', () => {
       expect(VehicleModalServiceMock.activeModal()).toBe(VehicleModalState.UserManagement);
     });
 
-    it('should call addUserToVehicle on VehicleService', () => {
-      vehicleServiceMock.addUserToVehicle.and.returnValue({ subscribe: ({ next }: any) => next() });
+    it('should call inviteUser on VehicleService', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ next }: any) => next()
+      });
 
       component.selectedVehicle.set(vehicleMock);
-      component.addUserToVehicle('test@test.com');
+      component.inviteUser('test@test.com');
 
-      expect(vehicleServiceMock.addUserToVehicle).toHaveBeenCalledWith('123', 'test@test.com');
+      expect(vehicleServiceMock.inviteUser).toHaveBeenCalledWith('123', 'test@test.com');
     });
 
     it('should reset modal and close on success', () => {
-      vehicleServiceMock.addUserToVehicle.and.returnValue({ subscribe: ({ next }: any) => next() });
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ next }: any) => next()
+      });
 
       const resetSpy = jasmine.createSpy('resetModal');
-      component['userModal'] = { resetModal: resetSpy, setError: jasmine.createSpy('setError') } as any;
+
+      component['userModal'] = {
+        resetModal: resetSpy,
+        setError: jasmine.createSpy('setError')
+      } as any;
 
       component.selectedVehicle.set(vehicleMock);
-      component.addUserToVehicle('test@test.com');
+      component.inviteUser('test@test.com');
 
       expect(resetSpy).toHaveBeenCalled();
       expect(VehicleModalServiceMock.activeModal()).toBe(VehicleModalState.Closed);
     });
 
     it('should set error message on user modal when request fails', () => {
-      const errorResponse = { error: { message: 'User already added' } };
-      vehicleServiceMock.addUserToVehicle.and.returnValue({ subscribe: ({ error }: any) => error(errorResponse) });
+      const errorResponse = {
+        error: { message: 'User already added' }
+      };
+
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ error }: any) => error(errorResponse)
+      });
 
       const setErrorSpy = jasmine.createSpy('setError');
-      component['userModal'] = { resetModal: jasmine.createSpy('resetModal'), setError: setErrorSpy } as any;
+
+      component['userModal'] = {
+        resetModal: jasmine.createSpy('resetModal'),
+        setError: setErrorSpy
+      } as any;
 
       component.selectedVehicle.set(vehicleMock);
-      component.addUserToVehicle('test@test.com');
+      component.inviteUser('test@test.com');
 
       expect(setErrorSpy).toHaveBeenCalledWith('User already added');
     });
 
     it('should not call service if no vehicle is selected', () => {
-      vehicleServiceMock.addUserToVehicle = jasmine.createSpy('addUserToVehicle');
-
       component.selectedVehicle.set(null);
-      component.addUserToVehicle('test@test.com');
+      component.inviteUser('test@test.com');
 
-      expect(vehicleServiceMock.addUserToVehicle).not.toHaveBeenCalled();
+      expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
     });
 
   });
+
 
   describe('Remove user from vehicle', () => {
 
