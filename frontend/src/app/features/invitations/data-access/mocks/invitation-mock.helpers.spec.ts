@@ -1,8 +1,9 @@
 import { MOCK_VEHICLES } from '../../../vehicle/data-access/mocks/vehicle-data.mock';
 import { VehicleInterface } from '../../../vehicle/models/vehicle';
+import { InvitationStatus } from '../../enums/invitation-status.enum';
 import { VehicleInvitation } from '../../models/invitation';
 import { MOCK_INVITATIONS, MOCK_INVITED_VEHICLES } from './invitation-data.mock';
-import { addMockInvitedVehicle } from './invitation-mock.helpers';
+import { addMockInvitedVehicle, createMockInvitation } from './invitation-mock.helpers';
 
 const existingVehicle: VehicleInterface = {
   _id: '1',
@@ -106,6 +107,70 @@ describe('invitation mock helpers', () => {
       addMockInvitedVehicle([], invitation, 'JordiTheBest');
 
       expect(invitedVehicle.users).toEqual([]);
+    });
+
+  });
+
+  describe('createMockInvitation', () => {
+
+    const owner = { uid: 'JordiTheBest', email: 'jordi@fleetmanager.dev' };
+
+    it('should take the id and the name from the vehicle', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+      expect(invitation.vehicleId).toBe('1');
+      expect(invitation.vehicleName).toBe('Pagani');
+    });
+
+    it('should use an empty vehicle id when the vehicle has none', () => {
+      const invitation = createMockInvitation({ name: 'Pagani', model: 'Huayra', plate: 'P123' }, 'user@example.com', owner);
+
+      expect(invitation.vehicleId).toBe('');
+    });
+
+    it('should take the owner data from the current user', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+      expect(invitation.ownerId).toBe('JordiTheBest');
+      expect(invitation.ownerEmail).toBe('jordi@fleetmanager.dev');
+    });
+
+    it('should use the mock owner when there is no current user data', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', {});
+
+      expect(invitation.ownerId).toBe('mock-user');
+      expect(invitation.ownerEmail).toBe('mock-user@fleetmanager.dev');
+    });
+
+    it('should use the mock owner email when the current user has no email', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', { uid: 'JordiTheBest', email: null });
+
+      expect(invitation.ownerEmail).toBe('mock-user@fleetmanager.dev');
+    });
+
+    it('should keep the invited email', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+      expect(invitation.invitedEmail).toBe('user@example.com');
+    });
+
+    it('should create a pending invitation', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+      expect(invitation.status).toBe(InvitationStatus.Pending);
+    });
+
+    it('should set the current date as the invitation date', () => {
+      const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+      expect(Number.isNaN(Date.parse(invitation.invitedAt))).toBeFalse();
+    });
+
+    it('should create a different id for every invitation', () => {
+      const first = createMockInvitation(existingVehicle, 'user@example.com', owner);
+      const second = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+      expect(first._id).not.toBe(second._id);
     });
 
   });
