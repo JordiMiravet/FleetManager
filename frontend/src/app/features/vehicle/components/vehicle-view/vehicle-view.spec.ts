@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
+import { By } from '@angular/platform-browser';
 
 import { VehicleViewComponent } from './vehicle-view';
 
@@ -10,6 +11,8 @@ import { VehicleModalService } from '../../state/vehicle-modal-service';
 import { GeolocationService } from '../../../../core/services/geolocation/geolocation-service';
 import { VehicleModalState } from '../../enums/vehicle-modal-state.enum';
 import { VehicleAccessService } from '../../../../core/services/vehicle-access/vehicle-access-service';
+import { ManageVehicleUsersModalComponent } from '../../modals/manage-vehicle-users-modal/manage-vehicle-users-modal';
+import { VehicleMessagesService } from '../../i18n/vehicle-messages-service';
 
 const authMock = {
   isLoggedIn: jasmine.createSpy('isLoggedIn').and.returnValue(true),
@@ -489,6 +492,101 @@ describe('VehicleViewComponent', () => {
       component.inviteUser('test@test.com');
 
       expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
+    });
+
+    it('should not call service if the selected vehicle has no id', () => {
+      component.selectedVehicle.set(vehicleWithoutLocationMock);
+      component.inviteUser('test@test.com');
+
+      expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
+    });
+
+    it('should keep the user management modal open when invitation succeeds', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ next }: any) => next()
+      });
+      VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
+
+      component.selectedVehicle.set(vehicleMock);
+      component.inviteUser('test@test.com');
+
+      expect(VehicleModalServiceMock.activeModal()).toBe(VehicleModalState.UserManagement);
+      expect(VehicleModalServiceMock.close).not.toHaveBeenCalled();
+    });
+
+    it('should show every message when the backend returns a list of errors', () => {
+      const errorResponse = {
+        error: { message: ['email must be an email', 'email is too long'] }
+      };
+
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ error }: any) => error(errorResponse)
+      });
+
+      const setErrorSpy = jasmine.createSpy('setError');
+
+      component['userModal'] = {
+        setSuccess: jasmine.createSpy('setSuccess'),
+        setError: setErrorSpy
+      } as any;
+
+      component.selectedVehicle.set(vehicleMock);
+      component.inviteUser('test@test.com');
+
+      expect(setErrorSpy).toHaveBeenCalledWith('email must be an email. email is too long');
+    });
+
+    it('should show a generic message when the error has no message', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ error }: any) => error({ status: 0 })
+      });
+
+      const setErrorSpy = jasmine.createSpy('setError');
+
+      component['userModal'] = {
+        setSuccess: jasmine.createSpy('setSuccess'),
+        setError: setErrorSpy
+      } as any;
+
+      component.selectedVehicle.set(vehicleMock);
+      component.inviteUser('test@test.com');
+
+      const genericMessage = TestBed.inject(VehicleMessagesService).users.errors.inviteFailed;
+
+      expect(setErrorSpy).toHaveBeenCalledWith(genericMessage);
+    });
+
+    it('should not show the success message when invitation fails', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ error }: any) => error({ error: { message: 'User already added' } })
+      });
+
+      const setSuccessSpy = jasmine.createSpy('setSuccess');
+
+      component['userModal'] = {
+        setSuccess: setSuccessSpy,
+        setError: jasmine.createSpy('setError')
+      } as any;
+
+      component.selectedVehicle.set(vehicleMock);
+      component.inviteUser('test@test.com');
+
+      expect(setSuccessSpy).not.toHaveBeenCalled();
+    });
+
+    it('should invite the user when the modal emits inviteUser', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ next }: any) => next()
+      });
+      VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
+      fixture.detectChanges();
+
+      component.selectedVehicle.set(vehicleMock);
+
+      const modal = fixture.debugElement.query(By.directive(ManageVehicleUsersModalComponent));
+      modal.triggerEventHandler('inviteUser', 'test@test.com');
+
+      expect(vehicleServiceMock.inviteUser).toHaveBeenCalledWith('123', 'test@test.com');
     });
 
   });
