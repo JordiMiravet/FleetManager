@@ -128,6 +128,14 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.loading()).toBeFalse();
     });
 
+    it('should show required error when email only has spaces', () => {
+      component.email.set('   ');
+      component.onSubmit();
+
+      expect(component.error()).toBe(component.usersMsg.errors.emailRequired);
+      expect(component.loading()).toBeFalse();
+    });
+
     it('should show invalid email error when email format is incorrect', () => {
       component.email.set('invalid-email');
       component.onSubmit();
@@ -154,6 +162,31 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.error()).toBe('');
       expect(component.loading()).toBeTrue();
       expect(emitSpy).toHaveBeenCalledWith('jordithebest@gmail.com');
+    });
+
+    it('should trim the email before emitting the invite event', () => {
+      const emitSpy = spyOn(component.inviteUser, 'emit');
+
+      component.email.set('  jordithebest@gmail.com ');
+      component.onSubmit();
+
+      expect(emitSpy).toHaveBeenCalledOnceWith('jordithebest@gmail.com');
+    });
+
+    it('should clear the previous error when email is valid', () => {
+      component.error.set('Previous error');
+      component.email.set('jordithebest@gmail.com');
+      component.onSubmit();
+
+      expect(component.error()).toBe('');
+    });
+
+    it('should clear the previous success message when submitting again', () => {
+      component.success.set('Invitation sent to someone@gmail.com');
+      component.email.set('invalid-email');
+      component.onSubmit();
+
+      expect(component.success()).toBe('');
     });
 
   });
