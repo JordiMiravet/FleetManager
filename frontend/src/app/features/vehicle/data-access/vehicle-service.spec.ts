@@ -531,4 +531,55 @@ describe('VehicleService', () => {
 
   });
 
+  describe('removeUserFromVehicle (mock)', () => {
+
+    const vehicleWithUsers: VehicleInterface = {
+      ...ferrariMock,
+      users: [
+        { userId: 'JordiTheBest', email: 'jordi@test.com' },
+        { userId: 'other-user', email: 'other@test.com' }
+      ]
+    };
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([vehicleWithUsers, paganiMock]);
+    });
+
+    it('should not call the backend', () => {
+      service.removeUserFromVehicle('1', 'other-user').subscribe();
+
+      expect(httpMock.match(`${API_URL}/1/users/other-user`)).toHaveSize(0);
+    });
+
+    it('should emit and complete', () => {
+      let completed = false;
+      service.removeUserFromVehicle('1', 'other-user').subscribe({ complete: () => completed = true });
+
+      expect(completed).toBeTrue();
+    });
+
+    it('should remove only the user from vehicle when removed user is not current user', () => {
+      service.removeUserFromVehicle('1', 'other-user').subscribe();
+
+      expect(service.vehicles()).toHaveSize(2);
+      expect(service.vehicles()[0].users).toEqual([
+        { userId: 'JordiTheBest', email: 'jordi@test.com' }
+      ]);
+    });
+
+    it('should remove vehicle from signal when removed user is current user', () => {
+      service.removeUserFromVehicle('1', 'JordiTheBest').subscribe();
+
+      expect(service.vehicles()).toEqual([paganiMock]);
+    });
+
+    it('should not modify other vehicles', () => {
+      service.removeUserFromVehicle('1', 'other-user').subscribe();
+
+      expect(service.vehicles()[1]).toEqual(paganiMock);
+    });
+
+  });
+
 });
