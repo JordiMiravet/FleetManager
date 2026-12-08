@@ -267,6 +267,40 @@ describe('ManageVehicleUsersModalComponent', () => {
 
   });
 
+  describe('success template', () => {
+
+    beforeEach(() => setAsOwner());
+
+    it('should show success message when success is set', () => {
+      component.success.set('Invitation sent to user@example.com');
+      fixture.detectChanges();
+
+      const successText = getSuccessText();
+
+      expect(successText).toBeTruthy();
+      expect(successText.textContent).toContain('Invitation sent to user@example.com');
+    });
+
+    it('should announce the success message to assistive technologies', () => {
+      component.success.set('Invitation sent to user@example.com');
+      fixture.detectChanges();
+
+      const successText = getSuccessText();
+
+      expect(successText.getAttribute('role')).toBe('status');
+    });
+
+    it('should not show success message when success is empty', () => {
+      component.success.set('');
+      fixture.detectChanges();
+
+      const successText = getSuccessText();
+
+      expect(successText).toBeFalsy();
+    });
+
+  });
+
   describe('remove user behavior', () => {
 
     it('should emit removeUser event when removing user', () => {
