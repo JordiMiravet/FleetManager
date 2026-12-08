@@ -110,6 +110,12 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(permissionMock.canRemove).toHaveBeenCalledWith(vehicleForPermissionMock, 'JordiTheBest');
     });
 
+    it('should return the answer of the permission service when checking removable user', () => {
+      permissionMock.canRemove.and.returnValue(true);
+
+      expect(component.canRemove('JordiTheBest')).toBeTrue();
+    });
+
   });
 
   describe('submit logic', () => {
