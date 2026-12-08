@@ -213,6 +213,15 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(spinner).toBeTruthy();
     });
 
+    it('should show the sending text when loading', () => {
+      component.loading.set(true);
+      fixture.detectChanges();
+
+      const submitButton = getSubmitButton();
+
+      expect(submitButton.textContent).toContain(component.usersMsg.buttons.inviting);
+    });
+
     it('should disable cancel button when loading', () => {
       component.loading.set(true);
       fixture.detectChanges();
