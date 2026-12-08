@@ -242,6 +242,42 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.loading()).toBeFalse();
     });
 
+    it('should clear the previous success message when setError is called', () => {
+      component.success.set('Invitation sent to someone@gmail.com');
+
+      component.setError('Error');
+
+      expect(component.success()).toBe('');
+    });
+
+  });
+
+  describe('invitation sent', () => {
+
+    beforeEach(() => {
+      component.loading.set(true);
+      component.error.set('Previous error');
+      component.email.set('user@example.com');
+
+      component.setSuccess('user@example.com');
+    });
+
+    it('should show the confirmation with the email', () => {
+      expect(component.success()).toBe(component.usersMsg.success.invitationSent('user@example.com'));
+    });
+
+    it('should stop loading', () => {
+      expect(component.loading()).toBeFalse();
+    });
+
+    it('should clear the previous error', () => {
+      expect(component.error()).toBe('');
+    });
+
+    it('should clear the email so another user can be invited', () => {
+      expect(component.email()).toBe('');
+    });
+
   });
 
   describe('modal reset behavior', () => {
