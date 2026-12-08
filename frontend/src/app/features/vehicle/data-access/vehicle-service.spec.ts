@@ -7,6 +7,8 @@ import { environment } from '../../../../environments/environment';
 import { VehicleService } from './vehicle-service';
 import { VehicleInterface } from '../models/vehicle';
 import { DataSourceService } from '../../../core/services/data-source/data-source-service';
+import { InvitationStatus } from '../../invitations/enums/invitation-status.enum';
+import { VehicleInvitation } from '../../invitations/models/invitation';
 
 const API_URL = `${environment.apiUrl}/vehicles`;
 
@@ -359,66 +361,117 @@ describe('VehicleService', () => {
 
   });
 
-  describe('addUserToVehicle', () => {
+  describe('inviteUser', () => {
 
-    it('should call POST /vehicles/:id/users with email payload', () => {
+    const invitationMock: VehicleInvitation = {
+      _id: 'invitation-1',
+      vehicleId: '1',
+      vehicleName: 'Ferrari',
+      ownerId: 'JordiTheBest',
+      ownerEmail: 'jordi@test.com',
+      invitedEmail: 'test@test.com',
+      status: InvitationStatus.Pending,
+      invitedAt: '2026-08-10'
+    };
+
+    it('should call POST /vehicles/:id/invitations with email payload', () => {
       loadMockVehicles([ferrariMock]);
-      service.addUserToVehicle('1', 'test@test.com').subscribe();
+      service.inviteUser('1', 'test@test.com').subscribe();
 
-      const req = httpMock.expectOne(`${API_URL}/1/users`);
+      const req = httpMock.expectOne(`${API_URL}/1/invitations`);
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual({ email: 'test@test.com' });
 
-      req.flush({ userId: 'user-1', email: 'test@test.com' });
+      req.flush(invitationMock);
     });
 
-    it('should add new user to vehicle in vehicles signal', () => {
+    it('should emit the invitation returned by the backend', () => {
+      let result: VehicleInvitation | undefined;
+      service.inviteUser('1', 'test@test.com').subscribe(invitation => result = invitation);
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush(invitationMock);
+
+      expect(result).toEqual(invitationMock);
+    });
+
+    it('should not call the direct sharing endpoint', () => {
+      service.inviteUser('1', 'test@test.com').subscribe();
+
+      expect(httpMock.match(`${API_URL}/1/users`)).toHaveSize(0);
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush(invitationMock);
+    });
+
+    it('should not modify the vehicles signal', () => {
       loadMockVehicles([ferrariMock]);
-      service.addUserToVehicle('1', 'test@test.com').subscribe();
+      service.inviteUser('1', 'test@test.com').subscribe();
 
-      const req = httpMock.expectOne(`${API_URL}/1/users`);
-      req.flush({ userId: 'user-1', email: 'test@test.com' });
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush(invitationMock);
 
-      expect(service.vehicles()[0].users).toEqual([{ userId: 'user-1', email: 'test@test.com' }]);
+      expect(service.vehicles()).toEqual([ferrariMock]);
     });
 
-    it('should not modify other vehicles', () => {
-      loadMockVehicles();
-      service.addUserToVehicle('1', 'test@test.com').subscribe();
+    it('should propagate the error of the backend', () => {
+      let status: number | undefined;
+      service.inviteUser('1', 'test@test.com').subscribe({
+        error: (error: { status: number }) => status = error.status
+      });
 
-      const req = httpMock.expectOne(`${API_URL}/1/users`);
-      req.flush({ userId: 'user-1', email: 'test@test.com' });
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush(
+        { message: 'User not found with this email' },
+        { status: 404, statusText: 'Not Found' }
+      );
 
-      expect(service.vehicles()[1]).toEqual(paganiMock);
+      expect(status).toBe(404);
     });
 
-    it('should append to existing users array if present', () => {
-      const vehicleWithUsers: VehicleInterface = {
-        ...ferrariMock,
-        users: [{ userId: 'existing-user', email: 'existing@test.com' }]
-      };
-      loadMockVehicles([vehicleWithUsers]);
+  });
 
-      service.addUserToVehicle('1', 'new@test.com').subscribe();
+  describe('inviteUser (mock)', () => {
 
-      const req = httpMock.expectOne(`${API_URL}/1/users`);
-      req.flush({ userId: 'new-user', email: 'new@test.com' });
-
-      expect(service.vehicles()[0].users).toEqual([
-        { userId: 'existing-user', email: 'existing@test.com' },
-        { userId: 'new-user', email: 'new@test.com' }
-      ]);
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock]);
     });
 
-    it('should initialize users array if not present', () => {
-      loadMockVehicles([ferrariMock]);
-      service.addUserToVehicle('1', 'test@test.com').subscribe();
+    it('should not call the backend', () => {
+      service.inviteUser('1', 'test@test.com').subscribe();
 
-      const req = httpMock.expectOne(`${API_URL}/1/users`);
-      req.flush({ userId: 'user-1', email: 'test@test.com' });
+      expect(httpMock.match(`${API_URL}/1/invitations`)).toHaveSize(0);
+    });
 
-      expect(Array.isArray(service.vehicles()[0].users)).toBeTrue();
-      expect(service.vehicles()[0].users?.length).toBe(1);
+    it('should emit a pending invitation for the vehicle', () => {
+      let result: VehicleInvitation | undefined;
+      service.inviteUser('1', 'test@test.com').subscribe(invitation => result = invitation);
+
+      expect(result).toEqual(jasmine.objectContaining({
+        vehicleId: '1',
+        vehicleName: 'Ferrari',
+        ownerId: 'JordiTheBest',
+        invitedEmail: 'test@test.com',
+        status: InvitationStatus.Pending
+      }));
+    });
+
+    it('should not modify the vehicles signal', () => {
+      service.inviteUser('1', 'test@test.com').subscribe();
+
+      expect(service.vehicles()).toEqual([ferrariMock]);
+    });
+
+    it('should fail with a not found error when the vehicle is not in the list', () => {
+      let status: number | undefined;
+      let message: string | undefined;
+
+      service.inviteUser('unknown', 'test@test.com').subscribe({
+        error: (error: { status: number; error: { message: string } }) => {
+          status = error.status;
+          message = error.error.message;
+        }
+      });
+
+      expect(status).toBe(404);
+      expect(message).toBe('Vehicle not found');
     });
 
   });
