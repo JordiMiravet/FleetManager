@@ -37,8 +37,8 @@ describe('ManageVehicleUsersModalComponent', () => {
   let fixture: ComponentFixture<ManageVehicleUsersModalComponent>;
 
   const permissionMock = {
-    isOwner: jasmine.createSpy(),
-    canRemove: jasmine.createSpy()
+    isOwner: jasmine.createSpy('isOwner'),
+    canRemove: jasmine.createSpy('canRemove')
   };
 
   const getOverlay = (): HTMLElement => fixture.nativeElement.querySelector('dialog');
@@ -49,12 +49,18 @@ describe('ManageVehicleUsersModalComponent', () => {
 
   const getEmailInput = (): HTMLInputElement => fixture.nativeElement.querySelector('#userEmail');
   const getErrorText = (): HTMLElement => fixture.nativeElement.querySelector('.modal__error-text');
+  const getSuccessText = (): HTMLElement => fixture.nativeElement.querySelector('.modal__note--success');
   const getSpinner = (): HTMLElement => fixture.nativeElement.querySelector('.pi-spinner');
 
   const getSubmitButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.modal__button--submit');
   const getCancelButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.modal__button--cancel');
 
   beforeEach(async () => {
+    permissionMock.isOwner.calls.reset();
+    permissionMock.isOwner.and.returnValue(false);
+    permissionMock.canRemove.calls.reset();
+    permissionMock.canRemove.and.returnValue(false);
+
     await TestBed.configureTestingModule({
       imports: [ ManageVehicleUsersModalComponent ],
       providers: [
@@ -124,8 +130,17 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.loading()).toBeFalse();
     });
 
-    it('should emit submit event when email is valid', () => {
-      const emitSpy = spyOn(component.addUser, 'emit');
+    it('should not emit invite event when email is invalid', () => {
+      const emitSpy = spyOn(component.inviteUser, 'emit');
+
+      component.email.set('invalid-email');
+      component.onSubmit();
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit invite event when email is valid', () => {
+      const emitSpy = spyOn(component.inviteUser, 'emit');
 
       component.email.set('jordithebest@gmail.com');
       component.onSubmit();
@@ -166,12 +181,6 @@ describe('ManageVehicleUsersModalComponent', () => {
       const cancelButton = getCancelButton();
 
       expect(cancelButton.disabled).toBeTrue();
-    });
-
-    it('should set loading to true', () => {
-      component.loading.set(true);
-
-      expect(component.loading()).toBeTrue();
     });
 
   });
@@ -240,12 +249,14 @@ describe('ManageVehicleUsersModalComponent', () => {
     it('should reset modal state', () => {
       component.loading.set(true);
       component.error.set('Error');
+      component.success.set('Invitation sent to someone@gmail.com');
       component.email.set('JordiTheBest@gmail.com');
 
       component.resetModal();
 
       expect(component.loading()).toBeFalse();
       expect(component.error()).toBe('');
+      expect(component.success()).toBe('');
       expect(component.email()).toBe('');
     });
 
