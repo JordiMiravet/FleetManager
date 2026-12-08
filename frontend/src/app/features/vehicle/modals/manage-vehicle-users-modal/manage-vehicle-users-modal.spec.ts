@@ -416,6 +416,28 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(users[0].textContent).toContain('test@gmail.com');
     });
 
+    it('should not render the invitation form when user is not the owner', () => {
+      const emailInput = getEmailInput();
+
+      expect(emailInput).toBeFalsy();
+    });
+
+    it('should render the invitation form when user is the owner', () => {
+      setAsOwner();
+
+      const emailInput = getEmailInput();
+
+      expect(emailInput).toBeTruthy();
+    });
+
+    it('should show the invite button text', () => {
+      setAsOwner();
+
+      const submitButton = getSubmitButton();
+
+      expect(submitButton.textContent).toContain(component.usersMsg.buttons.invite);
+    });
+
   });
 
   describe('template interactions', () => {
