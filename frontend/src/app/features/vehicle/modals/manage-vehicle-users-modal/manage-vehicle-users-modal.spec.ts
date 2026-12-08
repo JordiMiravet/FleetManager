@@ -454,6 +454,17 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(submitSpy).toHaveBeenCalled();
     });
 
+    it('should emit invite event when clicking the submit button with a valid email', () => {
+      setAsOwner();
+
+      const emitSpy = spyOn(component.inviteUser, 'emit');
+
+      component.email.set('jordithebest@gmail.com');
+      getSubmitButton().click();
+
+      expect(emitSpy).toHaveBeenCalledOnceWith('jordithebest@gmail.com');
+    });
+
     it('should call onCancel when clicking overlay', () => {
       const cancelSpy = spyOn(component, 'onCancel');
 
