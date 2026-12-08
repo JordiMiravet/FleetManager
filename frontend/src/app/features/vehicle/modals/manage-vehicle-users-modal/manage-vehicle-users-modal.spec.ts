@@ -503,6 +503,15 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(spy).toHaveBeenCalledWith('1');
     });
 
+    it('should not render the delete button when the user cannot be removed', () => {
+      fixture.componentRef.setInput('vehicle', vehicleMock);
+      setAsOwner();
+
+      const deleteBtn = fixture.debugElement.query(By.css('app-delete-button'));
+
+      expect(deleteBtn).toBeNull();
+    });
+
   });
 
 });
