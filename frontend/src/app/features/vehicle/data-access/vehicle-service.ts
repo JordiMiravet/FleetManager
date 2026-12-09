@@ -1,12 +1,14 @@
 import { Injectable, signal, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, tap, throwError } from 'rxjs';
 import { Auth } from '@angular/fire/auth';
 import { environment } from '../../../../environments/environment';
 
 import { VehicleInterface } from '../models/vehicle';
 import { loadMockVehicles, addMockVehicle, updateMockVehicle, updateMockLocation, deleteMockVehicle } from './mocks/vehicle-mock.helpers';
 import { DataSourceService } from '../../../core/services/data-source/data-source-service';
+import { VehicleInvitation } from '../../invitations/models/invitation';
+import { createMockInvitation } from '../../invitations/data-access/mocks/invitation-mock.helpers';
 
 @Injectable({
   providedIn: 'root',
@@ -106,48 +108,56 @@ export class VehicleService {
       );
   }
 
-  addUserToVehicle(vehicleId: string, email: string): Observable<{ userId: string; email: string }> {
-    return this.http.post<{ userId: string; email: string }>(
-      `${this.apiUrl}/${vehicleId}/users`,
+  inviteUser(vehicleId: string, email: string): Observable<VehicleInvitation> {
+    if (this.dataSource.isMock()) return this.inviteUserMock(vehicleId, email);
+
+    return this.http.post<VehicleInvitation>(
+      `${this.apiUrl}/${vehicleId}/invitations`,
       { email }
-    ).pipe(
-      tap(response => {
-        this.vehicles.update(list =>
-          list.map(v =>
-            v._id === vehicleId
-              ? { 
-                  ...v, 
-                  users: [
-                    ...(v.users ?? []), 
-                    { userId: response.userId, email: response.email }
-                  ] 
-                }
-              : v
-          )
-        );
-      })
     );
   }
 
   removeUserFromVehicle(vehicleId: string, userId: string): Observable<void> {
+    if (this.dataSource.isMock()) {
+      this.removeUserLocally(vehicleId, userId);
+      return of(undefined);
+    }
+
     return this.http.delete<void>(
       `${this.apiUrl}/${vehicleId}/users/${userId}`
     ).pipe(
-      tap(() => {
-        const currentUserId = this.auth.currentUser?.uid;
-        
-        if (currentUserId === userId) {
-          this.vehicles.update(list =>
-            list.filter(v => v._id !== vehicleId)
-          );
-        } else {
-          this.vehicles.update(list => list.map( v => v._id === vehicleId
-            ? { ...v, users: (v.users ?? []).filter(user => user.userId !== userId)}
-            : v
-          ));
-        }
-      })
+      tap(() => this.removeUserLocally(vehicleId, userId))
     );
+  }
+
+  private inviteUserMock(vehicleId: string, email: string): Observable<VehicleInvitation> {
+    const vehicle = this.vehicles().find(item => item._id === vehicleId);
+
+    if (!vehicle) {
+      return throwError(() => new HttpErrorResponse({
+        status: 404,
+        statusText: 'Not Found',
+        error: { message: 'Vehicle not found' }
+      }));
+    }
+
+    const user = this.auth.currentUser;
+
+    return of(createMockInvitation(vehicle, email, { uid: user?.uid, email: user?.email }));
+  }
+
+  private removeUserLocally(vehicleId: string, userId: string): void {
+    if (this.currentUserId === userId) {
+      this.vehicles.update(list =>
+        list.filter(v => v._id !== vehicleId)
+      );
+      return;
+    }
+
+    this.vehicles.update(list => list.map(v => v._id === vehicleId
+      ? { ...v, users: (v.users ?? []).filter(user => user.userId !== userId) }
+      : v
+    ));
   }
 
 }

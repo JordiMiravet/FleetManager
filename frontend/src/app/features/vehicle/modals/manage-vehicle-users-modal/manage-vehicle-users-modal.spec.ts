@@ -37,8 +37,8 @@ describe('ManageVehicleUsersModalComponent', () => {
   let fixture: ComponentFixture<ManageVehicleUsersModalComponent>;
 
   const permissionMock = {
-    isOwner: jasmine.createSpy(),
-    canRemove: jasmine.createSpy()
+    isOwner: jasmine.createSpy('isOwner'),
+    canRemove: jasmine.createSpy('canRemove')
   };
 
   const getOverlay = (): HTMLElement => fixture.nativeElement.querySelector('dialog');
@@ -49,12 +49,18 @@ describe('ManageVehicleUsersModalComponent', () => {
 
   const getEmailInput = (): HTMLInputElement => fixture.nativeElement.querySelector('#userEmail');
   const getErrorText = (): HTMLElement => fixture.nativeElement.querySelector('.modal__error-text');
+  const getSuccessText = (): HTMLElement => fixture.nativeElement.querySelector('.modal__note--success');
   const getSpinner = (): HTMLElement => fixture.nativeElement.querySelector('.pi-spinner');
 
   const getSubmitButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.modal__button--submit');
   const getCancelButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.modal__button--cancel');
 
   beforeEach(async () => {
+    permissionMock.isOwner.calls.reset();
+    permissionMock.isOwner.and.returnValue(false);
+    permissionMock.canRemove.calls.reset();
+    permissionMock.canRemove.and.returnValue(false);
+
     await TestBed.configureTestingModule({
       imports: [ ManageVehicleUsersModalComponent ],
       providers: [
@@ -104,12 +110,26 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(permissionMock.canRemove).toHaveBeenCalledWith(vehicleForPermissionMock, 'JordiTheBest');
     });
 
+    it('should return the answer of the permission service when checking removable user', () => {
+      permissionMock.canRemove.and.returnValue(true);
+
+      expect(component.canRemove('JordiTheBest')).toBeTrue();
+    });
+
   });
 
   describe('submit logic', () => {
 
     it('should show required error when email is empty', () => {
       component.email.set('');
+      component.onSubmit();
+
+      expect(component.error()).toBe(component.usersMsg.errors.emailRequired);
+      expect(component.loading()).toBeFalse();
+    });
+
+    it('should show required error when email only has spaces', () => {
+      component.email.set('   ');
       component.onSubmit();
 
       expect(component.error()).toBe(component.usersMsg.errors.emailRequired);
@@ -124,8 +144,17 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.loading()).toBeFalse();
     });
 
-    it('should emit submit event when email is valid', () => {
-      const emitSpy = spyOn(component.addUser, 'emit');
+    it('should not emit invite event when email is invalid', () => {
+      const emitSpy = spyOn(component.inviteUser, 'emit');
+
+      component.email.set('invalid-email');
+      component.onSubmit();
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit invite event when email is valid', () => {
+      const emitSpy = spyOn(component.inviteUser, 'emit');
 
       component.email.set('jordithebest@gmail.com');
       component.onSubmit();
@@ -133,6 +162,31 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.error()).toBe('');
       expect(component.loading()).toBeTrue();
       expect(emitSpy).toHaveBeenCalledWith('jordithebest@gmail.com');
+    });
+
+    it('should trim the email before emitting the invite event', () => {
+      const emitSpy = spyOn(component.inviteUser, 'emit');
+
+      component.email.set('  jordithebest@gmail.com ');
+      component.onSubmit();
+
+      expect(emitSpy).toHaveBeenCalledOnceWith('jordithebest@gmail.com');
+    });
+
+    it('should clear the previous error when email is valid', () => {
+      component.error.set('Previous error');
+      component.email.set('jordithebest@gmail.com');
+      component.onSubmit();
+
+      expect(component.error()).toBe('');
+    });
+
+    it('should clear the previous success message when submitting again', () => {
+      component.success.set('Invitation sent to someone@gmail.com');
+      component.email.set('invalid-email');
+      component.onSubmit();
+
+      expect(component.success()).toBe('');
     });
 
   });
@@ -159,6 +213,15 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(spinner).toBeTruthy();
     });
 
+    it('should show the sending text when loading', () => {
+      component.loading.set(true);
+      fixture.detectChanges();
+
+      const submitButton = getSubmitButton();
+
+      expect(submitButton.textContent).toContain(component.usersMsg.buttons.inviting);
+    });
+
     it('should disable cancel button when loading', () => {
       component.loading.set(true);
       fixture.detectChanges();
@@ -166,12 +229,6 @@ describe('ManageVehicleUsersModalComponent', () => {
       const cancelButton = getCancelButton();
 
       expect(cancelButton.disabled).toBeTrue();
-    });
-
-    it('should set loading to true', () => {
-      component.loading.set(true);
-
-      expect(component.loading()).toBeTrue();
     });
 
   });
@@ -210,6 +267,40 @@ describe('ManageVehicleUsersModalComponent', () => {
 
   });
 
+  describe('success template', () => {
+
+    beforeEach(() => setAsOwner());
+
+    it('should show success message when success is set', () => {
+      component.success.set('Invitation sent to user@example.com');
+      fixture.detectChanges();
+
+      const successText = getSuccessText();
+
+      expect(successText).toBeTruthy();
+      expect(successText.textContent).toContain('Invitation sent to user@example.com');
+    });
+
+    it('should announce the success message to assistive technologies', () => {
+      component.success.set('Invitation sent to user@example.com');
+      fixture.detectChanges();
+
+      const successText = getSuccessText();
+
+      expect(successText.getAttribute('role')).toBe('status');
+    });
+
+    it('should not show success message when success is empty', () => {
+      component.success.set('');
+      fixture.detectChanges();
+
+      const successText = getSuccessText();
+
+      expect(successText).toBeFalsy();
+    });
+
+  });
+
   describe('remove user behavior', () => {
 
     it('should emit removeUser event when removing user', () => {
@@ -233,6 +324,42 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(component.loading()).toBeFalse();
     });
 
+    it('should clear the previous success message when setError is called', () => {
+      component.success.set('Invitation sent to someone@gmail.com');
+
+      component.setError('Error');
+
+      expect(component.success()).toBe('');
+    });
+
+  });
+
+  describe('invitation sent', () => {
+
+    beforeEach(() => {
+      component.loading.set(true);
+      component.error.set('Previous error');
+      component.email.set('user@example.com');
+
+      component.setSuccess('user@example.com');
+    });
+
+    it('should show the confirmation with the email', () => {
+      expect(component.success()).toBe(component.usersMsg.success.invitationSent('user@example.com'));
+    });
+
+    it('should stop loading', () => {
+      expect(component.loading()).toBeFalse();
+    });
+
+    it('should clear the previous error', () => {
+      expect(component.error()).toBe('');
+    });
+
+    it('should clear the email so another user can be invited', () => {
+      expect(component.email()).toBe('');
+    });
+
   });
 
   describe('modal reset behavior', () => {
@@ -240,12 +367,14 @@ describe('ManageVehicleUsersModalComponent', () => {
     it('should reset modal state', () => {
       component.loading.set(true);
       component.error.set('Error');
+      component.success.set('Invitation sent to someone@gmail.com');
       component.email.set('JordiTheBest@gmail.com');
 
       component.resetModal();
 
       expect(component.loading()).toBeFalse();
       expect(component.error()).toBe('');
+      expect(component.success()).toBe('');
       expect(component.email()).toBe('');
     });
 
@@ -287,6 +416,28 @@ describe('ManageVehicleUsersModalComponent', () => {
       expect(users[0].textContent).toContain('test@gmail.com');
     });
 
+    it('should not render the invitation form when user is not the owner', () => {
+      const emailInput = getEmailInput();
+
+      expect(emailInput).toBeFalsy();
+    });
+
+    it('should render the invitation form when user is the owner', () => {
+      setAsOwner();
+
+      const emailInput = getEmailInput();
+
+      expect(emailInput).toBeTruthy();
+    });
+
+    it('should show the invite button text', () => {
+      setAsOwner();
+
+      const submitButton = getSubmitButton();
+
+      expect(submitButton.textContent).toContain(component.usersMsg.buttons.invite);
+    });
+
   });
 
   describe('template interactions', () => {
@@ -301,6 +452,17 @@ describe('ManageVehicleUsersModalComponent', () => {
       fixture.detectChanges();
 
       expect(submitSpy).toHaveBeenCalled();
+    });
+
+    it('should emit invite event when clicking the submit button with a valid email', () => {
+      setAsOwner();
+
+      const emitSpy = spyOn(component.inviteUser, 'emit');
+
+      component.email.set('jordithebest@gmail.com');
+      getSubmitButton().click();
+
+      expect(emitSpy).toHaveBeenCalledOnceWith('jordithebest@gmail.com');
     });
 
     it('should call onCancel when clicking overlay', () => {
@@ -339,6 +501,15 @@ describe('ManageVehicleUsersModalComponent', () => {
       deleteBtn.triggerEventHandler('delete');
 
       expect(spy).toHaveBeenCalledWith('1');
+    });
+
+    it('should not render the delete button when the user cannot be removed', () => {
+      fixture.componentRef.setInput('vehicle', vehicleMock);
+      setAsOwner();
+
+      const deleteBtn = fixture.debugElement.query(By.css('app-delete-button'));
+
+      expect(deleteBtn).toBeNull();
     });
 
   });

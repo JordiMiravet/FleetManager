@@ -1,8 +1,9 @@
 import { MOCK_VEHICLES } from '../../../vehicle/data-access/mocks/vehicle-data.mock';
 import { VehicleInterface } from '../../../vehicle/models/vehicle';
+import { InvitationStatus } from '../../enums/invitation-status.enum';
 import { VehicleInvitation } from '../../models/invitation';
 import { MOCK_INVITATIONS, MOCK_INVITED_VEHICLES } from './invitation-data.mock';
-import { addMockInvitedVehicle } from './invitation-mock.helpers';
+import { addMockInvitedVehicle, createMockInvitation } from './invitation-mock.helpers';
 
 const existingVehicle: VehicleInterface = {
   _id: '1',
@@ -21,18 +22,12 @@ describe('invitation mock helpers', () => {
       });
     });
 
-    it('should not reuse the ids of the mock vehicles', () => {
+    it('should not reuse the ids or plates of the mock vehicles', () => {
       const vehicleIds = MOCK_VEHICLES.map(vehicle => vehicle._id);
-
-      MOCK_INVITED_VEHICLES.forEach(vehicle => {
-        expect(vehicleIds).not.toContain(vehicle._id);
-      });
-    });
-
-    it('should not reuse the plates of the mock vehicles', () => {
       const plates = MOCK_VEHICLES.map(vehicle => vehicle.plate);
 
       MOCK_INVITED_VEHICLES.forEach(vehicle => {
+        expect(vehicleIds).not.toContain(vehicle._id);
         expect(plates).not.toContain(vehicle.plate);
       });
     });
@@ -44,68 +39,156 @@ describe('invitation mock helpers', () => {
     const invitation = MOCK_INVITATIONS[0];
     const invitedVehicle = MOCK_INVITED_VEHICLES[0];
 
-    it('should append the vehicle of the invitation to the list', () => {
-      const result = addMockInvitedVehicle([existingVehicle], invitation, 'JordiTheBest');
+    describe('when adding an invited vehicle', () => {
 
-      expect(result).toHaveSize(2);
-      expect(result[1]._id).toBe(invitedVehicle._id);
+      it('should append the vehicle of the invitation to the list', () => {
+        const result = addMockInvitedVehicle([existingVehicle], invitation, 'JordiTheBest');
+
+        expect(result).toHaveSize(2);
+        expect(result[1]._id).toBe(invitedVehicle._id);
+      });
+
+      it('should keep the vehicles that were already in the list', () => {
+        const result = addMockInvitedVehicle([existingVehicle], invitation, 'JordiTheBest');
+
+        expect(result[0]).toBe(existingVehicle);
+      });
+
+      it('should keep the data and the owner of the invited vehicle', () => {
+        const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
+
+        expect(added.name).toBe(invitedVehicle.name);
+        expect(added.plate).toBe(invitedVehicle.plate);
+        expect(added.userId).toBe(invitedVehicle.userId);
+      });
+
+      it('should add the current user to the users of the vehicle', () => {
+        const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
+
+        expect(added.users).toEqual([
+          { userId: 'JordiTheBest', email: invitation.invitedEmail },
+        ]);
+      });
+
+      it('should use the mock user when there is no current user', () => {
+        const [added] = addMockInvitedVehicle([], invitation);
+
+        expect(added.users).toEqual([
+          { userId: 'mock-user', email: invitation.invitedEmail },
+        ]);
+      });
+
     });
 
-    it('should keep the vehicles that were already in the list', () => {
-      const result = addMockInvitedVehicle([existingVehicle], invitation, 'JordiTheBest');
+    describe('when the invited vehicle cannot be added', () => {
 
-      expect(result[0]).toBe(existingVehicle);
+      it('should not add the vehicle when it is already in the list', () => {
+        const vehicles = [{ ...invitedVehicle }];
+
+        expect(addMockInvitedVehicle(vehicles, invitation, 'JordiTheBest')).toBe(vehicles);
+      });
+
+      it('should return the same list when the vehicle of the invitation is unknown', () => {
+        const unknownInvitation: VehicleInvitation = { ...invitation, vehicleId: 'unknown' };
+        const vehicles = [existingVehicle];
+
+        expect(addMockInvitedVehicle(vehicles, unknownInvitation, 'JordiTheBest')).toBe(vehicles);
+      });
+
     });
 
-    it('should keep the data and the owner of the invited vehicle', () => {
-      const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
+    describe('immutability', () => {
 
-      expect(added.name).toBe(invitedVehicle.name);
-      expect(added.plate).toBe(invitedVehicle.plate);
-      expect(added.userId).toBe(invitedVehicle.userId);
+      it('should not modify the original list', () => {
+        const vehicles = [existingVehicle];
+
+        addMockInvitedVehicle(vehicles, invitation, 'JordiTheBest');
+
+        expect(vehicles).toEqual([existingVehicle]);
+      });
+
+      it('should not modify the mock vehicle', () => {
+        addMockInvitedVehicle([], invitation, 'JordiTheBest');
+
+        expect(invitedVehicle.users).toEqual([]);
+      });
+
     });
 
-    it('should add the current user to the users of the vehicle', () => {
-      const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
+  });
 
-      expect(added.users).toEqual([
-        { userId: 'JordiTheBest', email: invitation.invitedEmail },
-      ]);
+  describe('createMockInvitation', () => {
+
+    const owner = { uid: 'JordiTheBest', email: 'jordi@fleetmanager.dev' };
+
+    describe('vehicle data', () => {
+
+      it('should take the id and the name from the vehicle', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+        expect(invitation.vehicleId).toBe('1');
+        expect(invitation.vehicleName).toBe('Pagani');
+      });
+
+      it('should use an empty vehicle id when the vehicle has none', () => {
+        const invitation = createMockInvitation({ name: 'Pagani', model: 'Huayra', plate: 'P123' }, 'user@example.com', owner);
+
+        expect(invitation.vehicleId).toBe('');
+      });
+
     });
 
-    it('should use the mock user when there is no current user', () => {
-      const [added] = addMockInvitedVehicle([], invitation);
+    describe('owner data', () => {
 
-      expect(added.users).toEqual([
-        { userId: 'mock-user', email: invitation.invitedEmail },
-      ]);
+      it('should take the owner data from the current user', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+        expect(invitation.ownerId).toBe('JordiTheBest');
+        expect(invitation.ownerEmail).toBe('jordi@fleetmanager.dev');
+      });
+
+      it('should use the mock owner when there is no current user data', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', {});
+
+        expect(invitation.ownerId).toBe('mock-user');
+        expect(invitation.ownerEmail).toBe('mock-user@fleetmanager.dev');
+      });
+
+      it('should use the mock owner email when the current user has no email', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', { uid: 'JordiTheBest', email: null });
+
+        expect(invitation.ownerEmail).toBe('mock-user@fleetmanager.dev');
+      });
+
     });
 
-    it('should not add the vehicle when it is already in the list', () => {
-      const vehicles = [{ ...invitedVehicle }];
+    describe('invitation data', () => {
 
-      expect(addMockInvitedVehicle(vehicles, invitation, 'JordiTheBest')).toBe(vehicles);
-    });
+      it('should keep the invited email', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
 
-    it('should return the same list when the vehicle of the invitation is unknown', () => {
-      const unknownInvitation: VehicleInvitation = { ...invitation, vehicleId: 'unknown' };
-      const vehicles = [existingVehicle];
+        expect(invitation.invitedEmail).toBe('user@example.com');
+      });
 
-      expect(addMockInvitedVehicle(vehicles, unknownInvitation, 'JordiTheBest')).toBe(vehicles);
-    });
+      it('should create a pending invitation', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
 
-    it('should not modify the original list', () => {
-      const vehicles = [existingVehicle];
+        expect(invitation.status).toBe(InvitationStatus.Pending);
+      });
 
-      addMockInvitedVehicle(vehicles, invitation, 'JordiTheBest');
+      it('should set the current date as the invitation date', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
 
-      expect(vehicles).toEqual([existingVehicle]);
-    });
+        expect(Number.isNaN(Date.parse(invitation.invitedAt))).toBeFalse();
+      });
 
-    it('should not modify the mock vehicle', () => {
-      addMockInvitedVehicle([], invitation, 'JordiTheBest');
+      it('should create a different id for every invitation', () => {
+        const first = createMockInvitation(existingVehicle, 'user@example.com', owner);
+        const second = createMockInvitation(existingVehicle, 'user@example.com', owner);
 
-      expect(invitedVehicle.users).toEqual([]);
+        expect(first._id).not.toBe(second._id);
+      });
+
     });
 
   });

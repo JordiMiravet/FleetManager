@@ -19,6 +19,7 @@ import { VehicleTableActionsComponent } from '../vehicle-table-actions/vehicle-t
 import { VehicleFilterState } from '../../types/vehicle-filter-state';
 import { VehicleTablePaginationComponent } from "../vehicle-table-pagination/vehicle-table-pagination";
 import { CreateButtonComponent } from "../../../../shared/ui/buttons/create-button/create-button";
+import { getApiErrorMessage } from '../../utils/api-error-message';
 
 @Component({
   selector: 'app-vehicle-view',
@@ -153,19 +154,15 @@ export class VehicleViewComponent implements OnInit {
     this.modalState.activeModal.set(VehicleModalState.UserManagement);
   }
 
-  addUserToVehicle(email: string): void {
+  inviteUser(email: string): void {
     const vehicle = this.selectedVehicle();
     if (!vehicle?._id) return;
 
-    this.vehicleService.addUserToVehicle(vehicle._id, email).subscribe({
-      next: () => {
-        this.userModal?.resetModal();
-        this.modalState.activeModal.set(VehicleModalState.Closed);
-      },
-      error: (err) => {
-        const message = err.error?.message || 'Error adding user';
-        this.userModal?.setError(message);
-      }
+    this.vehicleService.inviteUser(vehicle._id, email).subscribe({
+      next: () => this.userModal?.setSuccess(email),
+      error: (error: unknown) => this.userModal?.setError(
+        getApiErrorMessage(error, this.messagesService.users.errors.inviteFailed)
+      )
     });
   }
 
