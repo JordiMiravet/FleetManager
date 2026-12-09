@@ -13,17 +13,12 @@ import { GeolocationService } from '../../../../core/services/geolocation/geoloc
 import { VehicleService } from '../../../vehicle/data-access/vehicle-service';
 import { VehicleInterface } from '../../../vehicle/models/vehicle';
 import { VehicleMarkerManager } from '../../data-access/vehicle-marker-manager';
-import { VehicleAccessService } from '../../../../core/services/vehicle-access/vehicle-access-service';
 
 export const authMock = {
   currentUser: {
     uid: 'JordiTheBest',
     getIdToken: () => Promise.resolve('MyToken')
   }
-};
-
-const vehicleAccessServiceMock = {
-  visibleVehicles: signal<VehicleInterface[]>([])
 };
 
 const vehicleMarkerManagerMock = {
@@ -95,7 +90,6 @@ describe('MapViewComponent', () => {
         { provide: Auth, useValue: authMock },
         { provide: VehicleService, useValue: vehicleServiceMock },
         { provide: VehicleMarkerManager, useValue: vehicleMarkerManagerMock },
-        { provide: VehicleAccessService, useValue: vehicleAccessServiceMock },
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
       ]
@@ -117,6 +111,12 @@ describe('MapViewComponent', () => {
   });
 
   describe('initialization', () => {
+
+    it('should expose the vehicles from VehicleService', () => {
+      vehicleServiceMock.vehicles.set([mockVehicle1]);
+
+      expect(component.vehicles()).toEqual([mockVehicle1]);
+    });
 
     it('should initialize the map on ngOnInit', () => {
       const mapService = TestBed.inject(MapService);
@@ -212,7 +212,7 @@ describe('MapViewComponent', () => {
 
       spyOn(mapService, 'createMarker').and.returnValue(markerMock);
 
-      vehicleAccessServiceMock.visibleVehicles.set([mockVehicle1, mockVehicle2]);
+      vehicleServiceMock.vehicles.set([mockVehicle1, mockVehicle2]);
       (component as any).showAllVehicles();
 
       expect(mapService.createMarker).toHaveBeenCalledTimes(2);
@@ -226,7 +226,7 @@ describe('MapViewComponent', () => {
 
       spyOn(mapService, 'createMarker').and.returnValue(markerMock);
 
-      vehicleAccessServiceMock.visibleVehicles.set([mockVehicleWithoutLocation]);
+      vehicleServiceMock.vehicles.set([mockVehicleWithoutLocation]);
       (component as any).showAllVehicles();
 
       expect(mapService.createMarker).not.toHaveBeenCalled();
@@ -264,7 +264,7 @@ describe('MapViewComponent', () => {
     it('should not show all vehicles when vehicle list is empty', () => {
       const showAllVehiclesSpy = spyOn<any>(component, 'showAllVehicles');
 
-      vehicleAccessServiceMock.visibleVehicles.set([]);
+      vehicleServiceMock.vehicles.set([]);
       fixture.detectChanges();
 
       expect(showAllVehiclesSpy).not.toHaveBeenCalled();
@@ -545,7 +545,7 @@ describe('MapViewComponent', () => {
       spyOn(mapService, 'createMarker').and.returnValue(mockMarker);
       vehicleMarkerManagerMock.mountComponent.calls.reset();
 
-      vehicleAccessServiceMock.visibleVehicles.set([mockVehicle1, mockVehicle2]);
+      vehicleServiceMock.vehicles.set([mockVehicle1, mockVehicle2]);
       (component as any).showAllVehicles();
 
       expect(vehicleMarkerManagerMock.mountComponent).toHaveBeenCalledTimes(2);
@@ -559,7 +559,7 @@ describe('MapViewComponent', () => {
       spyOn(mapService, 'createMarker').and.returnValue(mockMarker);
       vehicleMarkerManagerMock.mountComponent.and.returnValue(cleanupFn);
 
-      vehicleAccessServiceMock.visibleVehicles.set([mockVehicle1]);
+      vehicleServiceMock.vehicles.set([mockVehicle1]);
       (component as any).showAllVehicles();
 
       expect((component as any).markerCleanups.get(mockMarker)).toBe(cleanupFn);
@@ -605,7 +605,7 @@ describe('MapViewComponent', () => {
 
       spyOn(mapService, 'createMarker').and.returnValue(mockMarker);
 
-      vehicleAccessServiceMock.visibleVehicles.set([mockVehicle1, mockVehicle2]);
+      vehicleServiceMock.vehicles.set([mockVehicle1, mockVehicle2]);
 
       (component as any).showAllVehicles();
 
