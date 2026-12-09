@@ -10,8 +10,6 @@ import { VehicleModalService } from '../../../vehicle/state/vehicle-modal-servic
 import { VehicleInterface } from '../../../vehicle/models/vehicle';
 import { VehicleModalState } from '../../../vehicle/enums/vehicle-modal-state.enum';
 import { VehicleFormModalComponent } from '../../../vehicle/modals/vehicle-form-modal/vehicle-form-modal';
-import { InvitationService } from '../../../invitations/data-access/invitation-service';
-import { VehicleInvitation } from '../../../invitations/models/invitation';
 
 const vehicleMock: VehicleInterface = {
   name: 'Mercedes GLC Coupe',
@@ -58,10 +56,6 @@ const geolocationServiceMock = {
   getCurrentLocation: jasmine.createSpy('getCurrentLocation'),
 };
 
-const invitationServiceMock = {
-  invitations: signal<VehicleInvitation[]>([]),
-};
-
 describe('MapContainerComponent', () => {
   let component: MapContainerComponent;
   let fixture: ComponentFixture<MapContainerComponent>;
@@ -88,7 +82,6 @@ describe('MapContainerComponent', () => {
         { provide: VehicleService, useValue: vehicleServiceMock },
         { provide: VehicleModalService, useValue: vehicleModalServiceMock },
         { provide: GeolocationService, useValue: geolocationServiceMock },
-        { provide: InvitationService, useValue: invitationServiceMock },
       ],
     }).compileComponents();
 
