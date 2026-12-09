@@ -10,7 +10,6 @@ import { VehicleInterface } from '../../models/vehicle';
 import { VehicleModalService } from '../../state/vehicle-modal-service';
 import { GeolocationService } from '../../../../core/services/geolocation/geolocation-service';
 import { VehicleModalState } from '../../enums/vehicle-modal-state.enum';
-import { VehicleAccessService } from '../../../../core/services/vehicle-access/vehicle-access-service';
 import { ManageVehicleUsersModalComponent } from '../../modals/manage-vehicle-users-modal/manage-vehicle-users-modal';
 import { VehicleMessagesService } from '../../i18n/vehicle-messages-service';
 
@@ -20,10 +19,6 @@ const authMock = {
   currentUser: { 
     uid: 'JordiTheBest' 
   } as { uid: string } | null
-};
-
-const vehicleAccessServiceMock = {
-  visibleVehicles: signal<VehicleInterface[]>([])
 };
 
 const vehicleServiceMock = {
@@ -88,7 +83,7 @@ describe('VehicleViewComponent', () => {
     vehicleServiceMock.deleteVehicle.calls.reset();
     vehicleServiceMock.inviteUser.calls.reset();
     vehicleServiceMock.removeUserFromVehicle.calls.reset();
-    vehicleAccessServiceMock.visibleVehicles.set([]);
+    vehicleServiceMock.vehicles.set([]);
     VehicleModalServiceMock.openCreate.calls.reset();
     VehicleModalServiceMock.close.calls.reset();
     VehicleModalServiceMock.openConfirmDelete.calls.reset();
@@ -108,7 +103,6 @@ describe('VehicleViewComponent', () => {
         { provide: VehicleService, useValue: vehicleServiceMock },
         { provide: VehicleModalService, useValue: VehicleModalServiceMock },
         { provide: GeolocationService, useValue: geolocationServiceMock },
-        { provide: VehicleAccessService, useValue: vehicleAccessServiceMock },
       ]
     }).compileComponents();
 
@@ -123,11 +117,10 @@ describe('VehicleViewComponent', () => {
 
   describe('Initial state', () => {
 
-    it('should expose the vehicle list from VehicleAccessService', () => {
-      const vehicles = [vehicleMock];
-      vehicleAccessServiceMock.visibleVehicles.set(vehicles);
+    it('should expose the vehicle list from VehicleService', () => {
+      vehicleServiceMock.vehicles.set([vehicleMock]);
 
-      expect(component.vehicleList()).toEqual(vehicleAccessServiceMock.visibleVehicles());
+      expect(component.vehicleList()).toEqual([vehicleMock]);
     });
 
     it('should call loadVehicles on init', () => {
@@ -270,7 +263,7 @@ describe('VehicleViewComponent', () => {
   describe('Template rendering', () => {
 
     it('should render vehicle table when vehicle list is not empty', () => {
-      vehicleAccessServiceMock.visibleVehicles.set([
+      vehicleServiceMock.vehicles.set([
         { name: 'Lamborghini', model: 'Aventador', plate: 'LMB2026' },
         { name: 'Ferrari', model: 'F8 Tributo', plate: 'F8X2019' }
       ]);
@@ -282,7 +275,7 @@ describe('VehicleViewComponent', () => {
     });
 
     it('should render empty state when vehicle list is empty', () => {
-      vehicleAccessServiceMock.visibleVehicles.set([]);
+      vehicleServiceMock.vehicles.set([]);
       fixture.detectChanges();
 
       const emptyStateElement = getEmptyState();
@@ -307,7 +300,7 @@ describe('VehicleViewComponent', () => {
     });
 
     it('should render vehicle table actions when vehicle list is not empty', () => {
-      vehicleAccessServiceMock.visibleVehicles.set([
+      vehicleServiceMock.vehicles.set([
         { name: 'Lamborghini', model: 'Aventador', plate: 'LMB2026' }
       ]);
 
@@ -318,7 +311,7 @@ describe('VehicleViewComponent', () => {
     });
 
     it('should render vehicle table pagination when vehicle list is not empty', () => {
-      vehicleAccessServiceMock.visibleVehicles.set([
+      vehicleServiceMock.vehicles.set([
         { name: 'Lamborghini', model: 'Aventador', plate: 'LMB2026' }
       ]);
 
@@ -350,7 +343,7 @@ describe('VehicleViewComponent', () => {
   describe('Filter vehicles', () => {
 
     beforeEach(() => {
-      vehicleAccessServiceMock.visibleVehicles.set([
+      vehicleServiceMock.vehicles.set([
         { _id: '1', name: 'Ferrari', model: 'F8', plate: '12345XC' },
         { _id: '2', name: 'Lamborghini', model: 'Aventador', plate: 'LMB2026' },
         { _id: '3', name: 'Pagani', model: 'Huayra', plate: 'PAG0001' }
@@ -614,7 +607,7 @@ describe('VehicleViewComponent', () => {
 
     it('should update selectedVehicle when removed user is not current user', () => {
       const updatedVehicle: VehicleInterface = { ...vehicleMock, name: 'Ferrari Updated' };
-      vehicleAccessServiceMock.visibleVehicles.set([updatedVehicle]);
+      vehicleServiceMock.vehicles.set([updatedVehicle]);
       vehicleServiceMock.removeUserFromVehicle.and.returnValue({ subscribe: ({ next }: any) => next() });
       authMock.currentUser = { uid: 'someone-else' };
 
