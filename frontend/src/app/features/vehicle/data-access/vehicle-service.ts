@@ -22,6 +22,8 @@ export class VehicleService {
 
   public vehicles = signal<VehicleInterface[]>([]);
 
+  private mockInvitations: VehicleInvitation[] = [];
+
   private get currentUserId(): string | undefined {
     return this.auth.currentUser?.uid;
   }
@@ -117,6 +119,22 @@ export class VehicleService {
     );
   }
 
+  getVehicleInvitations(vehicleId: string): Observable<VehicleInvitation[]> {
+    if (this.dataSource.isMock()) {
+      return of(this.mockInvitations.filter(invitation => invitation.vehicleId === vehicleId));
+    }
+
+    return this.http.get<VehicleInvitation[]>(`${this.apiUrl}/${vehicleId}/invitations`);
+  }
+
+  cancelInvitation(vehicleId: string, invitationId: string): Observable<VehicleInvitation> {
+    if (this.dataSource.isMock()) return this.cancelInvitationMock(vehicleId, invitationId);
+
+    return this.http.delete<VehicleInvitation>(
+      `${this.apiUrl}/${vehicleId}/invitations/${invitationId}`
+    );
+  }
+
   removeUserFromVehicle(vehicleId: string, userId: string): Observable<void> {
     if (this.dataSource.isMock()) {
       this.removeUserLocally(vehicleId, userId);
@@ -134,16 +152,45 @@ export class VehicleService {
     const vehicle = this.vehicles().find(item => item._id === vehicleId);
 
     if (!vehicle) {
-      return throwError(() => new HttpErrorResponse({
-        status: 404,
-        statusText: 'Not Found',
-        error: { message: 'Vehicle not found' }
-      }));
+      return throwError(() => this.mockError(404, 'Not Found', 'Vehicle not found'));
+    }
+
+    const alreadyInvited = this.mockInvitations.some(
+      invitation => invitation.vehicleId === vehicleId && invitation.invitedEmail === email
+    );
+
+    if (alreadyInvited) {
+      return throwError(() => this.mockError(
+        409,
+        'Conflict',
+        'This user already has a pending invitation for this vehicle'
+      ));
     }
 
     const user = this.auth.currentUser;
+    const invitation = createMockInvitation(vehicle, email, { uid: user?.uid, email: user?.email });
 
-    return of(createMockInvitation(vehicle, email, { uid: user?.uid, email: user?.email }));
+    this.mockInvitations = [invitation, ...this.mockInvitations];
+
+    return of(invitation);
+  }
+
+  private cancelInvitationMock(vehicleId: string, invitationId: string): Observable<VehicleInvitation> {
+    const invitation = this.mockInvitations.find(
+      item => item._id === invitationId && item.vehicleId === vehicleId
+    );
+
+    if (!invitation) {
+      return throwError(() => this.mockError(404, 'Not Found', 'Invitation not found'));
+    }
+
+    this.mockInvitations = this.mockInvitations.filter(item => item._id !== invitationId);
+
+    return of(invitation);
+  }
+
+  private mockError(status: number, statusText: string, message: string): HttpErrorResponse {
+    return new HttpErrorResponse({ status, statusText, error: { message } });
   }
 
   private removeUserLocally(vehicleId: string, userId: string): void {
