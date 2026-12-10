@@ -72,6 +72,10 @@ describe('ManageVehicleUsersModalComponent', () => {
   const getSuccessText = (): HTMLElement => fixture.nativeElement.querySelector('.modal__note--success');
   const getSpinner = (): HTMLElement => fixture.nativeElement.querySelector('.pi-spinner');
 
+  const getInvitations = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.modal__invitation');
+  const getInvitationsEmptyMessage = (): HTMLElement => fixture.nativeElement.querySelector('.modal__empty--invitations');
+  const getInvitationDeleteButtons = (): DebugElement[] => fixture.debugElement.queryAll(By.css('.modal__invitation app-delete-button'));
+
   const getSubmitButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.modal__button--submit');
   const getCancelButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.modal__button--cancel');
 
