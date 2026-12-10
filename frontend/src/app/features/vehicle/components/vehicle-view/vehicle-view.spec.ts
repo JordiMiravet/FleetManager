@@ -459,7 +459,7 @@ describe('VehicleViewComponent', () => {
 
     it('should call inviteUser on VehicleService', () => {
       vehicleServiceMock.inviteUser.and.returnValue({
-        subscribe: ({ next }: any) => next()
+        subscribe: ({ next }: any) => next(invitationMock)
       });
 
       component.selectedVehicle.set(vehicleMock);
@@ -470,7 +470,7 @@ describe('VehicleViewComponent', () => {
 
     it('should show success message when invitation succeeds', () => {
       vehicleServiceMock.inviteUser.and.returnValue({
-        subscribe: ({ next }: any) => next()
+        subscribe: ({ next }: any) => next(invitationMock)
       });
 
       const setSuccessSpy = jasmine.createSpy('setSuccess');
@@ -484,6 +484,31 @@ describe('VehicleViewComponent', () => {
       component.inviteUser('test@test.com');
 
       expect(setSuccessSpy).toHaveBeenCalledWith('test@test.com');
+    });
+
+    it('should add the sent invitation at the top of the pending invitations', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ next }: any) => next(invitationMock)
+      });
+
+      component.selectedVehicle.set(vehicleMock);
+      component.pendingInvitations.set([otherInvitationMock]);
+      component.inviteUser('test@test.com');
+
+      expect(component.pendingInvitations()).toEqual([invitationMock, otherInvitationMock]);
+    });
+
+    it('should keep the user management modal open when invitation succeeds', () => {
+      vehicleServiceMock.inviteUser.and.returnValue({
+        subscribe: ({ next }: any) => next(invitationMock)
+      });
+      VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
+
+      component.selectedVehicle.set(vehicleMock);
+      component.inviteUser('test@test.com');
+
+      expect(VehicleModalServiceMock.activeModal()).toBe(VehicleModalState.UserManagement);
+      expect(VehicleModalServiceMock.close).not.toHaveBeenCalled();
     });
 
     it('should set error message when invitation fails', () => {
@@ -508,31 +533,16 @@ describe('VehicleViewComponent', () => {
       expect(setErrorSpy).toHaveBeenCalledWith('User already added');
     });
 
-    it('should not call service if no vehicle is selected', () => {
-      component.selectedVehicle.set(null);
-      component.inviteUser('test@test.com');
-
-      expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
-    });
-
-    it('should not call service if the selected vehicle has no id', () => {
-      component.selectedVehicle.set(vehicleWithoutLocationMock);
-      component.inviteUser('test@test.com');
-
-      expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
-    });
-
-    it('should keep the user management modal open when invitation succeeds', () => {
+    it('should not modify the pending invitations when invitation fails', () => {
       vehicleServiceMock.inviteUser.and.returnValue({
-        subscribe: ({ next }: any) => next()
+        subscribe: ({ error }: any) => error({ error: { message: 'User already added' } })
       });
-      VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
 
       component.selectedVehicle.set(vehicleMock);
+      component.pendingInvitations.set([otherInvitationMock]);
       component.inviteUser('test@test.com');
 
-      expect(VehicleModalServiceMock.activeModal()).toBe(VehicleModalState.UserManagement);
-      expect(VehicleModalServiceMock.close).not.toHaveBeenCalled();
+      expect(component.pendingInvitations()).toEqual([otherInvitationMock]);
     });
 
     it('should show every message when the backend returns a list of errors', () => {
@@ -595,9 +605,23 @@ describe('VehicleViewComponent', () => {
       expect(setSuccessSpy).not.toHaveBeenCalled();
     });
 
+    it('should not call service if no vehicle is selected', () => {
+      component.selectedVehicle.set(null);
+      component.inviteUser('test@test.com');
+
+      expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
+    });
+
+    it('should not call service if the selected vehicle has no id', () => {
+      component.selectedVehicle.set(vehicleWithoutLocationMock);
+      component.inviteUser('test@test.com');
+
+      expect(vehicleServiceMock.inviteUser).not.toHaveBeenCalled();
+    });
+
     it('should invite the user when the modal emits inviteUser', () => {
       vehicleServiceMock.inviteUser.and.returnValue({
-        subscribe: ({ next }: any) => next()
+        subscribe: ({ next }: any) => next(invitationMock)
       });
       VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
       fixture.detectChanges();
