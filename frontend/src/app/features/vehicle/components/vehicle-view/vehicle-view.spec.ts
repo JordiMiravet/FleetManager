@@ -636,6 +636,79 @@ describe('VehicleViewComponent', () => {
 
   });
 
+  describe('Pending invitations of the vehicle', () => {
+
+    it('should load the pending invitations when the owner opens the modal', () => {
+      vehicleServiceMock.getVehicleInvitations.and.returnValue({
+        subscribe: ({ next }: any) => next([invitationMock])
+      });
+
+      component.openAddUserModal(ownedVehicleMock);
+
+      expect(vehicleServiceMock.getVehicleInvitations).toHaveBeenCalledWith('123');
+      expect(component.pendingInvitations()).toEqual([invitationMock]);
+    });
+
+    it('should not load the pending invitations when the user is not the owner', () => {
+      component.openAddUserModal(vehicleMock);
+
+      expect(vehicleServiceMock.getVehicleInvitations).not.toHaveBeenCalled();
+      expect(component.pendingInvitations()).toEqual([]);
+    });
+
+    it('should not load the pending invitations when the vehicle has no id', () => {
+      component.openAddUserModal({ ...vehicleWithoutLocationMock, userId: 'JordiTheBest' });
+
+      expect(vehicleServiceMock.getVehicleInvitations).not.toHaveBeenCalled();
+    });
+
+    it('should clear the pending invitations of the previous vehicle when opening the modal', () => {
+      component.pendingInvitations.set([invitationMock]);
+
+      component.openAddUserModal(vehicleMock);
+
+      expect(component.pendingInvitations()).toEqual([]);
+    });
+
+    it('should keep the list empty and log the error when loading fails', () => {
+      const consoleSpy = spyOn(console, 'error');
+      vehicleServiceMock.getVehicleInvitations.and.returnValue({
+        subscribe: ({ error }: any) => error({ status: 500 })
+      });
+
+      component.openAddUserModal(ownedVehicleMock);
+
+      expect(component.pendingInvitations()).toEqual([]);
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it('should ignore a response that arrives after another vehicle was selected', () => {
+      let deliver: (invitations: VehicleInvitation[]) => void = () => undefined;
+      vehicleServiceMock.getVehicleInvitations.and.returnValue({
+        subscribe: ({ next }: any) => { deliver = next; }
+      });
+
+      component.openAddUserModal(ownedVehicleMock);
+      component.selectedVehicle.set({ ...vehicleMock, _id: 'other-vehicle' });
+      deliver([invitationMock]);
+
+      expect(component.pendingInvitations()).toEqual([]);
+    });
+
+    it('should pass the pending invitations to the user management modal', () => {
+      VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
+      fixture.detectChanges();
+
+      component.pendingInvitations.set([invitationMock]);
+      fixture.detectChanges();
+
+      const modal = fixture.debugElement.query(By.directive(ManageVehicleUsersModalComponent));
+
+      expect(modal.componentInstance.pendingInvitations()).toEqual([invitationMock]);
+    });
+
+  });
+
   describe('Remove user from vehicle', () => {
 
     it('should call removeUserFromVehicle on VehicleService', () => {
