@@ -709,6 +709,118 @@ describe('VehicleViewComponent', () => {
 
   });
 
+  describe('Cancel invitation', () => {
+
+    let setErrorSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      setErrorSpy = jasmine.createSpy('setError');
+
+      component['userModal'] = {
+        setSuccess: jasmine.createSpy('setSuccess'),
+        setError: setErrorSpy
+      } as any;
+
+      component.selectedVehicle.set(ownedVehicleMock);
+      component.pendingInvitations.set([invitationMock, otherInvitationMock]);
+    });
+
+    it('should call cancelInvitation on VehicleService with the vehicle id and the invitation id', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ next }: any) => next(invitationMock)
+      });
+
+      component.cancelInvitation('invitation-1');
+
+      expect(vehicleServiceMock.cancelInvitation).toHaveBeenCalledWith('123', 'invitation-1');
+    });
+
+    it('should remove only the cancelled invitation from the list', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ next }: any) => next(invitationMock)
+      });
+
+      component.cancelInvitation('invitation-1');
+
+      expect(component.pendingInvitations()).toEqual([otherInvitationMock]);
+    });
+
+    it('should not show an error when the cancellation succeeds', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ next }: any) => next(invitationMock)
+      });
+
+      component.cancelInvitation('invitation-1');
+
+      expect(setErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep the invitation and show the message of the backend when the request fails', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ error }: any) => error({ status: 500, error: { message: 'Server error' } })
+      });
+
+      component.cancelInvitation('invitation-1');
+
+      expect(component.pendingInvitations()).toEqual([invitationMock, otherInvitationMock]);
+      expect(setErrorSpy).toHaveBeenCalledWith('Server error');
+    });
+
+    it('should remove the invitation and show the message when it no longer exists', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ error }: any) => error({ status: 404, error: { message: 'Invitation not found' } })
+      });
+
+      component.cancelInvitation('invitation-1');
+
+      expect(component.pendingInvitations()).toEqual([otherInvitationMock]);
+      expect(setErrorSpy).toHaveBeenCalledWith('Invitation not found');
+    });
+
+    it('should show a generic message when the error has no message', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ error }: any) => error({ status: 0 })
+      });
+
+      component.cancelInvitation('invitation-1');
+
+      const genericMessage = TestBed.inject(VehicleMessagesService).users.errors.cancelFailed;
+
+      expect(setErrorSpy).toHaveBeenCalledWith(genericMessage);
+      expect(component.pendingInvitations()).toEqual([invitationMock, otherInvitationMock]);
+    });
+
+    it('should not call service if no vehicle is selected', () => {
+      component.selectedVehicle.set(null);
+
+      component.cancelInvitation('invitation-1');
+
+      expect(vehicleServiceMock.cancelInvitation).not.toHaveBeenCalled();
+    });
+
+    it('should not call service if the selected vehicle has no id', () => {
+      component.selectedVehicle.set(vehicleWithoutLocationMock);
+
+      component.cancelInvitation('invitation-1');
+
+      expect(vehicleServiceMock.cancelInvitation).not.toHaveBeenCalled();
+    });
+
+    it('should cancel the invitation when the modal emits cancelInvitation', () => {
+      vehicleServiceMock.cancelInvitation.and.returnValue({
+        subscribe: ({ next }: any) => next(invitationMock)
+      });
+      VehicleModalServiceMock.activeModal.set(VehicleModalState.UserManagement);
+      fixture.detectChanges();
+
+      const modal = fixture.debugElement.query(By.directive(ManageVehicleUsersModalComponent));
+      modal.triggerEventHandler('cancelInvitation', 'invitation-2');
+
+      expect(vehicleServiceMock.cancelInvitation).toHaveBeenCalledWith('123', 'invitation-2');
+    });
+
+  });
+
   describe('Remove user from vehicle', () => {
 
     it('should call removeUserFromVehicle on VehicleService', () => {
