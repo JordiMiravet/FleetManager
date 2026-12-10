@@ -12,14 +12,25 @@ import { VehicleInvitation } from '../../invitations/models/invitation';
 
 const API_URL = `${environment.apiUrl}/vehicles`;
 
+// Auth mock
+
+const authMock = {
+  currentUser: {
+    uid: 'JordiTheBest',
+    getIdToken: () => Promise.resolve('Mytoken')
+  }
+};
+
+// Vehicle mocks
+
 const ferrariMock: VehicleInterface = {
-  _id: '1', 
-  name: 'Ferrari', 
-  model: 'F8 Tributo', 
-  plate: 'F123', 
-  location: { 
-    lat: 41, 
-    lng: 2 
+  _id: '1',
+  name: 'Ferrari',
+  model: 'F8 Tributo',
+  plate: 'F123',
+  location: {
+    lat: 41,
+    lng: 2
   }
 };
 
@@ -36,13 +47,7 @@ const paganiMock: VehicleInterface = {
 
 const vehiclesMock: VehicleInterface[] = [ferrariMock, paganiMock];
 
-const authMock = {
-  currentUser: {
-    uid: 'JordiTheBest',
-    getIdToken: () => Promise.resolve('Mytoken')
-  }
-};
-
+// Invitation mocks
 
 const pendingInvitationMock: VehicleInvitation = {
   _id: 'invitation-1',
