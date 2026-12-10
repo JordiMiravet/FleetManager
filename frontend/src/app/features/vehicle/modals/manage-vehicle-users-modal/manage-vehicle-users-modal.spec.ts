@@ -464,6 +464,110 @@ describe('ManageVehicleUsersModalComponent', () => {
 
   });
 
+  describe('pending invitations template', () => {
+
+    it('should not render the pending invitations when user is not the owner', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock]);
+      fixture.detectChanges();
+
+      expect(getInvitations()).toHaveSize(0);
+      expect(getInvitationsEmptyMessage()).toBeFalsy();
+    });
+
+    it('should show the pending invitations title when user is the owner', () => {
+      setAsOwner();
+
+      expect(getModal().textContent).toContain(component.usersMsg.status.pendingInvitations);
+    });
+
+    it('should show the empty message when the owner has no pending invitations', () => {
+      setAsOwner();
+
+      expect(getInvitationsEmptyMessage()?.textContent).toContain(component.usersMsg.status.noPendingInvitations);
+    });
+
+    it('should not show the empty message when there are pending invitations', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock]);
+      setAsOwner();
+
+      expect(getInvitationsEmptyMessage()).toBeFalsy();
+    });
+
+    it('should render one item per pending invitation', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock, otherInvitationMock]);
+      setAsOwner();
+
+      expect(getInvitations()).toHaveSize(2);
+    });
+
+    it('should show the invited email and the date of the invitation', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock]);
+      setAsOwner();
+
+      const [invitation] = Array.from(getInvitations());
+
+      expect(invitation.textContent).toContain('test@test.com');
+      expect(invitation.textContent).toContain('Aug 10, 2026');
+    });
+
+    it('should set the datetime attribute with the date of the invitation', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock]);
+      setAsOwner();
+
+      const time = fixture.nativeElement.querySelector('.modal__invitation time') as HTMLElement;
+
+      expect(time.getAttribute('datetime')).toBe('2026-08-10');
+    });
+
+    it('should render a cancel button for every pending invitation', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock, otherInvitationMock]);
+      setAsOwner();
+
+      expect(getInvitationDeleteButtons()).toHaveSize(2);
+    });
+
+    it('should label every cancel button with the invited email', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock]);
+      setAsOwner();
+
+      const [button] = getInvitationDeleteButtons();
+
+      expect(button.nativeElement.getAttribute('aria-label'))
+        .toBe(component.usersMsg.aria.cancelInvitation('test@test.com'));
+    });
+
+  });
+
+  describe('cancel invitation behavior', () => {
+
+    it('should emit cancelInvitation with the invitation id', () => {
+      const emitSpy = spyOn(component.cancelInvitation, 'emit');
+
+      component.onCancelInvitation('invitation-1');
+
+      expect(emitSpy).toHaveBeenCalledOnceWith('invitation-1');
+    });
+
+    it('should not emit removeUser when cancelling an invitation', () => {
+      const emitSpy = spyOn(component.removeUser, 'emit');
+
+      component.onCancelInvitation('invitation-1');
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call onCancelInvitation when a cancel button emits event', () => {
+      fixture.componentRef.setInput('pendingInvitations', [invitationMock, otherInvitationMock]);
+      setAsOwner();
+
+      const spy = spyOn(component, 'onCancelInvitation');
+      getInvitationDeleteButtons()[1].triggerEventHandler('delete');
+
+      expect(spy).toHaveBeenCalledOnceWith('invitation-2');
+    });
+
+  });
+
   describe('template interactions', () => {
 
     it('should call onSubmit when pressing Enter on email input', () => {
