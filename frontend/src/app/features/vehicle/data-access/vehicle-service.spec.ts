@@ -43,6 +43,18 @@ const authMock = {
   }
 };
 
+
+const pendingInvitationMock: VehicleInvitation = {
+  _id: 'invitation-1',
+  vehicleId: '1',
+  vehicleName: 'Ferrari',
+  ownerId: 'JordiTheBest',
+  ownerEmail: 'jordi@test.com',
+  invitedEmail: 'test@test.com',
+  status: InvitationStatus.Pending,
+  invitedAt: '2026-08-10'
+};
+
 describe('VehicleService', () => {
   let service: VehicleService;
   let httpMock: HttpTestingController;
