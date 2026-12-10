@@ -661,6 +661,75 @@ describe('VehicleService', () => {
 
   });
 
+  describe('cancelInvitation (mock)', () => {
+
+    let invitation: VehicleInvitation;
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock, paganiMock]);
+      service.inviteUser('1', 'test@test.com').subscribe(created => invitation = created);
+    });
+
+    const pendingIds = (vehicleId: string): string[] => {
+      let result: VehicleInvitation[] = [];
+      service.getVehicleInvitations(vehicleId).subscribe(invitations => result = invitations);
+
+      return result.map(item => item._id);
+    };
+
+    const failureOf = (vehicleId: string, invitationId: string): { status?: number; message?: string } => {
+      const failure: { status?: number; message?: string } = {};
+
+      service.cancelInvitation(vehicleId, invitationId).subscribe({
+        error: (error: { status: number; error: { message: string } }) => {
+          failure.status = error.status;
+          failure.message = error.error.message;
+        }
+      });
+
+      return failure;
+    };
+
+    it('should not call the backend', () => {
+      service.cancelInvitation('1', invitation._id).subscribe();
+
+      expect(httpMock.match(`${API_URL}/1/invitations/${invitation._id}`)).toHaveSize(0);
+    });
+
+    it('should emit the cancelled invitation', () => {
+      let result: VehicleInvitation | undefined;
+      service.cancelInvitation('1', invitation._id).subscribe(cancelled => result = cancelled);
+
+      expect(result).toEqual(invitation);
+    });
+
+    it('should remove the invitation from the pending list', () => {
+      service.cancelInvitation('1', invitation._id).subscribe();
+
+      expect(pendingIds('1')).toEqual([]);
+    });
+
+    it('should keep the other invitations', () => {
+      let other: VehicleInvitation | undefined;
+      service.inviteUser('1', 'other@test.com').subscribe(created => other = created);
+
+      service.cancelInvitation('1', invitation._id).subscribe();
+
+      expect(pendingIds('1')).toEqual([other!._id]);
+    });
+
+    it('should fail with a not found error when the invitation does not exist', () => {
+      expect(failureOf('1', 'unknown')).toEqual({ status: 404, message: 'Invitation not found' });
+    });
+
+    it('should fail with a not found error when the invitation belongs to another vehicle', () => {
+      expect(failureOf('2', invitation._id)).toEqual({ status: 404, message: 'Invitation not found' });
+      expect(pendingIds('1')).toEqual([invitation._id]);
+    });
+
+  });
+
   describe('removeUserFromVehicle', () => {
 
     const vehicleWithUsers: VehicleInterface = {
