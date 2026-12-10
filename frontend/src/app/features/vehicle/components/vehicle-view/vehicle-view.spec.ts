@@ -12,6 +12,8 @@ import { GeolocationService } from '../../../../core/services/geolocation/geoloc
 import { VehicleModalState } from '../../enums/vehicle-modal-state.enum';
 import { ManageVehicleUsersModalComponent } from '../../modals/manage-vehicle-users-modal/manage-vehicle-users-modal';
 import { VehicleMessagesService } from '../../i18n/vehicle-messages-service';
+import { InvitationStatus } from '../../../invitations/enums/invitation-status.enum';
+import { VehicleInvitation } from '../../../invitations/models/invitation';
 
 const authMock = {
   isLoggedIn: jasmine.createSpy('isLoggedIn').and.returnValue(true),
@@ -28,6 +30,8 @@ const vehicleServiceMock = {
   updateVehicle: jasmine.createSpy('updateVehicle'),
   deleteVehicle: jasmine.createSpy('deleteVehicle'),
   inviteUser: jasmine.createSpy('inviteUser'),
+  getVehicleInvitations: jasmine.createSpy('getVehicleInvitations'),
+  cancelInvitation: jasmine.createSpy('cancelInvitation'),
   removeUserFromVehicle: jasmine.createSpy('removeUserFromVehicle'),
 };
 
@@ -60,6 +64,28 @@ const vehicleWithoutLocationMock: VehicleInterface = {
   plate: '12345XC'
 };
 
+const ownedVehicleMock: VehicleInterface = {
+  ...vehicleMock,
+  userId: 'JordiTheBest'
+};
+
+const invitationMock: VehicleInvitation = {
+  _id: 'invitation-1',
+  vehicleId: '123',
+  vehicleName: 'Ferrari',
+  ownerId: 'JordiTheBest',
+  ownerEmail: 'jordi@test.com',
+  invitedEmail: 'test@test.com',
+  status: InvitationStatus.Pending,
+  invitedAt: '2026-08-10'
+};
+
+const otherInvitationMock: VehicleInvitation = {
+  ...invitationMock,
+  _id: 'invitation-2',
+  invitedEmail: 'other@test.com'
+};
+
 describe('VehicleViewComponent', () => {
   let component: VehicleViewComponent;
   let fixture: ComponentFixture<VehicleViewComponent>;
@@ -82,6 +108,8 @@ describe('VehicleViewComponent', () => {
     vehicleServiceMock.updateVehicle.calls.reset();
     vehicleServiceMock.deleteVehicle.calls.reset();
     vehicleServiceMock.inviteUser.calls.reset();
+    vehicleServiceMock.getVehicleInvitations.calls.reset();
+    vehicleServiceMock.cancelInvitation.calls.reset();
     vehicleServiceMock.removeUserFromVehicle.calls.reset();
     vehicleServiceMock.vehicles.set([]);
     VehicleModalServiceMock.openCreate.calls.reset();
