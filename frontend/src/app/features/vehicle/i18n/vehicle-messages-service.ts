@@ -60,7 +60,7 @@ export class VehicleMessagesService {
 
   readonly users = {
     title: 'Share Vehicle',
-    description: 'Manage the users with access to this vehicle. You can remove existing users or invite a new one by email. The invited user gets access when they accept the invitation.',
+    description: 'Manage the users with access to this vehicle. You can remove existing users, invite a new one by email or cancel a pending invitation. The invited user gets access when they accept the invitation.',
     fields: {
       invite: { label: 'Invite User *', placeholder: 'user@example.com' }
     },
@@ -71,7 +71,9 @@ export class VehicleMessagesService {
     },
     status: {
       noUsers: 'No users assigned',
-      currentUsers: 'Current Users'
+      currentUsers: 'Current Users',
+      pendingInvitations: 'Pending Invitations',
+      noPendingInvitations: 'No pending invitations'
     },
     note: 'Fields marked with * are required',
     success: {
@@ -80,11 +82,13 @@ export class VehicleMessagesService {
     errors: {
       emailRequired: 'Email is required',
       invalidEmail: 'Please enter a valid email',
-      inviteFailed: 'The invitation could not be sent. Please try again.'
+      inviteFailed: 'The invitation could not be sent. Please try again.',
+      cancelFailed: 'The invitation could not be cancelled. Please try again.'
     },
     aria: {
       inviteButton: 'Send invitation to share the vehicle',
       removeUser: (email: string) => `Remove user ${email}`,
+      cancelInvitation: (email: string) => `Cancel invitation for ${email}`,
       cancelButton: 'Cancel and close modal'
     }
   };
