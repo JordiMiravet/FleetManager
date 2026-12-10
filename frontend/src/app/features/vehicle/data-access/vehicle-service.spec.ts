@@ -488,6 +488,49 @@ describe('VehicleService', () => {
 
   });
 
+  describe('inviteUser (mock) pending invitations', () => {
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock, paganiMock]);
+    });
+
+    it('should fail with a conflict when the email already has a pending invitation for the vehicle', () => {
+      let status: number | undefined;
+      let message: string | undefined;
+
+      service.inviteUser('1', 'test@test.com').subscribe();
+      service.inviteUser('1', 'test@test.com').subscribe({
+        error: (error: { status: number; error: { message: string } }) => {
+          status = error.status;
+          message = error.error.message;
+        }
+      });
+
+      expect(status).toBe(409);
+      expect(message).toBe('This user already has a pending invitation for this vehicle');
+    });
+
+    it('should allow inviting the same email to another vehicle', () => {
+      let failed = false;
+
+      service.inviteUser('1', 'test@test.com').subscribe();
+      service.inviteUser('2', 'test@test.com').subscribe({ error: () => failed = true });
+
+      expect(failed).toBeFalse();
+    });
+
+    it('should allow inviting different emails to the same vehicle', () => {
+      let failed = false;
+
+      service.inviteUser('1', 'first@test.com').subscribe();
+      service.inviteUser('1', 'second@test.com').subscribe({ error: () => failed = true });
+
+      expect(failed).toBeFalse();
+    });
+
+  });
+
   describe('removeUserFromVehicle', () => {
 
     const vehicleWithUsers: VehicleInterface = {
