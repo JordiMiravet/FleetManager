@@ -576,6 +576,46 @@ describe('VehicleService', () => {
 
   });
 
+  describe('getVehicleInvitations (mock)', () => {
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock, paganiMock]);
+    });
+
+    const invitedEmails = (vehicleId: string): string[] => {
+      let result: VehicleInvitation[] = [];
+      service.getVehicleInvitations(vehicleId).subscribe(invitations => result = invitations);
+
+      return result.map(invitation => invitation.invitedEmail);
+    };
+
+    it('should not call the backend', () => {
+      service.getVehicleInvitations('1').subscribe();
+
+      expect(httpMock.match(`${API_URL}/1/invitations`)).toHaveSize(0);
+    });
+
+    it('should emit an empty list when nobody was invited', () => {
+      expect(invitedEmails('1')).toEqual([]);
+    });
+
+    it('should emit only the invitations created for that vehicle', () => {
+      service.inviteUser('1', 'first@test.com').subscribe();
+      service.inviteUser('2', 'second@test.com').subscribe();
+
+      expect(invitedEmails('1')).toEqual(['first@test.com']);
+    });
+
+    it('should emit the newest invitation first', () => {
+      service.inviteUser('1', 'first@test.com').subscribe();
+      service.inviteUser('1', 'second@test.com').subscribe();
+
+      expect(invitedEmails('1')).toEqual(['second@test.com', 'first@test.com']);
+    });
+
+  });
+
   describe('removeUserFromVehicle', () => {
 
     const vehicleWithUsers: VehicleInterface = {
