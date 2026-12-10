@@ -616,6 +616,51 @@ describe('VehicleService', () => {
 
   });
 
+  describe('cancelInvitation', () => {
+
+    it('should call DELETE /vehicles/:id/invitations/:invitationId', () => {
+      service.cancelInvitation('1', 'invitation-1').subscribe();
+
+      const req = httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`);
+      expect(req.request.method).toBe('DELETE');
+
+      req.flush(pendingInvitationMock);
+    });
+
+    it('should emit the cancelled invitation returned by the backend', () => {
+      let result: VehicleInvitation | undefined;
+      service.cancelInvitation('1', 'invitation-1').subscribe(invitation => result = invitation);
+
+      httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`).flush(pendingInvitationMock);
+
+      expect(result).toEqual(pendingInvitationMock);
+    });
+
+    it('should not modify the vehicles signal', () => {
+      loadMockVehicles([ferrariMock]);
+      service.cancelInvitation('1', 'invitation-1').subscribe();
+
+      httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`).flush(pendingInvitationMock);
+
+      expect(service.vehicles()).toEqual([ferrariMock]);
+    });
+
+    it('should propagate the error of the backend', () => {
+      let status: number | undefined;
+      service.cancelInvitation('1', 'invitation-1').subscribe({
+        error: (error: { status: number }) => status = error.status
+      });
+
+      httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`).flush(
+        { message: 'Invitation not found' },
+        { status: 404, statusText: 'Not Found' }
+      );
+
+      expect(status).toBe(404);
+    });
+
+  });
+
   describe('removeUserFromVehicle', () => {
 
     const vehicleWithUsers: VehicleInterface = {
