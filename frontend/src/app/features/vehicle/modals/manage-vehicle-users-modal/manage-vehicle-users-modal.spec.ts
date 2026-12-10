@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DebugElement } from '@angular/core';
 import { By } from '@angular/platform-browser';
 
 import { ManageVehicleUsersModalComponent } from './manage-vehicle-users-modal';
@@ -6,6 +7,8 @@ import { ManageVehicleUsersModalComponent } from './manage-vehicle-users-modal';
 import { AuthorizationService } from '../../../../core/services/authorization/authorization-service';
 import { VehicleMessagesService } from '../../i18n/vehicle-messages-service';
 import { VehicleInterface } from '../../models/vehicle';
+import { InvitationStatus } from '../../../invitations/enums/invitation-status.enum';
+import { VehicleInvitation } from '../../../invitations/models/invitation';
 
 const vehicleMock: VehicleInterface = {
   _id: '1',
@@ -30,6 +33,23 @@ const vehicleForPermissionMock: VehicleInterface = {
   users: [
     { userId: 'JordiTheBest', email: 'jordithebest@gmail.com' }
   ]
+};
+
+const invitationMock: VehicleInvitation = {
+  _id: 'invitation-1',
+  vehicleId: '1',
+  vehicleName: 'Pagani',
+  ownerId: 'JordiTheBest',
+  ownerEmail: 'jordi@test.com',
+  invitedEmail: 'test@test.com',
+  status: InvitationStatus.Pending,
+  invitedAt: '2026-08-10'
+};
+
+const otherInvitationMock: VehicleInvitation = {
+  ...invitationMock,
+  _id: 'invitation-2',
+  invitedEmail: 'other@test.com'
 };
 
 describe('ManageVehicleUsersModalComponent', () => {
