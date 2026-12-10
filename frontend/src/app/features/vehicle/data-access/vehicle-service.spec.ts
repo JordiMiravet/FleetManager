@@ -531,6 +531,51 @@ describe('VehicleService', () => {
 
   });
 
+  describe('getVehicleInvitations', () => {
+
+    it('should call GET /vehicles/:id/invitations', () => {
+      service.getVehicleInvitations('1').subscribe();
+
+      const req = httpMock.expectOne(`${API_URL}/1/invitations`);
+      expect(req.request.method).toBe('GET');
+
+      req.flush([]);
+    });
+
+    it('should emit the invitations returned by the backend', () => {
+      let result: VehicleInvitation[] | undefined;
+      service.getVehicleInvitations('1').subscribe(invitations => result = invitations);
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush([pendingInvitationMock]);
+
+      expect(result).toEqual([pendingInvitationMock]);
+    });
+
+    it('should not modify the vehicles signal', () => {
+      loadMockVehicles([ferrariMock]);
+      service.getVehicleInvitations('1').subscribe();
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush([pendingInvitationMock]);
+
+      expect(service.vehicles()).toEqual([ferrariMock]);
+    });
+
+    it('should propagate the error of the backend', () => {
+      let status: number | undefined;
+      service.getVehicleInvitations('1').subscribe({
+        error: (error: { status: number }) => status = error.status
+      });
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush(
+        { message: 'Only the owner can manage the invitations of the vehicle' },
+        { status: 403, statusText: 'Forbidden' }
+      );
+
+      expect(status).toBe(403);
+    });
+
+  });
+
   describe('removeUserFromVehicle', () => {
 
     const vehicleWithUsers: VehicleInterface = {
