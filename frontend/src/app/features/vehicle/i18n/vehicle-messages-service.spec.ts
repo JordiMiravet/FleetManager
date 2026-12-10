@@ -108,6 +108,7 @@ describe('VehicleMessagesService', () => {
       expect(service.users.title).toBe('Share Vehicle');
       expect(service.users.description).toContain('invite a new one by email');
       expect(service.users.description).toContain('accept the invitation');
+      expect(service.users.description).toContain('cancel a pending invitation');
     });
 
     it('should have the invite field', () => {
@@ -133,6 +134,13 @@ describe('VehicleMessagesService', () => {
       expect(service.users.note).toBe('Fields marked with * are required');
     });
 
+    it('should have the pending invitations texts', () => {
+      expectMessages(service.users.status, {
+        pendingInvitations: 'Pending Invitations',
+        noPendingInvitations: 'No pending invitations'
+      });
+    });
+
     it('should build the confirmation of a sent invitation with the email', () => {
       expect(service.users.success.invitationSent('user@example.com'))
         .toBe('Invitation sent to user@example.com');
@@ -147,6 +155,10 @@ describe('VehicleMessagesService', () => {
           inviteFailed: 'The invitation could not be sent. Please try again.'
         });
       });
+
+      it('should have the cancel error message', () => {
+        expect(service.users.errors.cancelFailed).toBe('The invitation could not be cancelled. Please try again.');
+      });
     
     });
 
@@ -156,6 +168,10 @@ describe('VehicleMessagesService', () => {
         expect(service.users.aria.inviteButton).toBe('Send invitation to share the vehicle');
         expect(service.users.aria.removeUser('user@example.com')).toBe('Remove user user@example.com');
         expect(service.users.aria.cancelButton).toBe('Cancel and close modal');
+      });
+
+      it('should build the cancel invitation label with the email', () => {
+        expect(service.users.aria.cancelInvitation('user@example.com')).toBe('Cancel invitation for user@example.com');
       });
 
     });

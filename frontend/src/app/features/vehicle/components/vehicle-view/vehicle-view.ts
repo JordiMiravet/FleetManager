@@ -19,6 +19,8 @@ import { VehicleFilterState } from '../../types/vehicle-filter-state';
 import { VehicleTablePaginationComponent } from "../vehicle-table-pagination/vehicle-table-pagination";
 import { CreateButtonComponent } from "../../../../shared/ui/buttons/create-button/create-button";
 import { getApiErrorMessage } from '../../utils/api-error-message';
+import { AuthorizationService } from '../../../../core/services/authorization/authorization-service';
+import { VehicleInvitation } from '../../../invitations/models/invitation';
 
 @Component({
   selector: 'app-vehicle-view',
@@ -45,11 +47,13 @@ export class VehicleViewComponent implements OnInit {
   private readonly geo = inject(GeolocationService);
   private readonly vehicleService = inject(VehicleService);
   private readonly messagesService = inject(VehicleMessagesService);
+  private readonly permission = inject(AuthorizationService);
 
   public modalState = inject(VehicleModalService);
 
   public vehicleList = this.vehicleService.vehicles;
   public selectedVehicle = signal<VehicleInterface | null>(null);
+  public pendingInvitations = signal<VehicleInvitation[]>([]);
   public VehicleModalState = VehicleModalState;
 
   public filterState = signal<VehicleFilterState>({
@@ -149,7 +153,10 @@ export class VehicleViewComponent implements OnInit {
 
   openAddUserModal(vehicle: VehicleInterface): void {
     this.selectedVehicle.set(vehicle);
+    this.pendingInvitations.set([]);
     this.modalState.activeModal.set(VehicleModalState.UserManagement);
+
+    if (this.permission.isOwner(vehicle)) this.loadPendingInvitations(vehicle);
   }
 
   inviteUser(email: string): void {
@@ -157,11 +164,49 @@ export class VehicleViewComponent implements OnInit {
     if (!vehicle?._id) return;
 
     this.vehicleService.inviteUser(vehicle._id, email).subscribe({
-      next: () => this.userModal?.setSuccess(email),
+      next: invitation => {
+        this.pendingInvitations.update(invitations => [invitation, ...invitations]);
+        this.userModal?.setSuccess(email);
+      },
       error: (error: unknown) => this.userModal?.setError(
         getApiErrorMessage(error, this.messagesService.users.errors.inviteFailed)
       )
     });
+  }
+
+  cancelInvitation(invitationId: string): void {
+    const vehicle = this.selectedVehicle();
+    if (!vehicle?._id) return;
+
+    this.vehicleService.cancelInvitation(vehicle._id, invitationId).subscribe({
+      next: () => this.removePendingInvitation(invitationId),
+      error: (error: unknown) => {
+        if ((error as { status?: number } | null)?.status === 404) {
+          this.removePendingInvitation(invitationId);
+        }
+
+        this.userModal?.setError(
+          getApiErrorMessage(error, this.messagesService.users.errors.cancelFailed)
+        );
+      }
+    });
+  }
+
+  private loadPendingInvitations(vehicle: VehicleInterface): void {
+    if (!vehicle._id) return;
+
+    this.vehicleService.getVehicleInvitations(vehicle._id).subscribe({
+      next: invitations => {
+        if (this.selectedVehicle()?._id === vehicle._id) this.pendingInvitations.set(invitations);
+      },
+      error: (error: unknown) => console.error('Load vehicle invitations error', error)
+    });
+  }
+
+  private removePendingInvitation(invitationId: string): void {
+    this.pendingInvitations.update(invitations =>
+      invitations.filter(invitation => invitation._id !== invitationId)
+    );
   }
 
   removeUserFromVehicle(userId: string): void {

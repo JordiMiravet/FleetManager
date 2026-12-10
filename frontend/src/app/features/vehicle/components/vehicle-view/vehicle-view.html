@@ -38,7 +38,9 @@
 @if (modalState.activeModal() === VehicleModalState.UserManagement) {
   <app-manage-vehicle-users-modal
     [vehicle]="selectedVehicle()"
+    [pendingInvitations]="pendingInvitations()"
     (inviteUser)="inviteUser($event)"
+    (cancelInvitation)="cancelInvitation($event)"
     (removeUser)="removeUserFromVehicle($event)"
     (modalCancel)="modalState.close()"
   />

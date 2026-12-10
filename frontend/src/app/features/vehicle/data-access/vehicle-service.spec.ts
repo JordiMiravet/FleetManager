@@ -12,14 +12,25 @@ import { VehicleInvitation } from '../../invitations/models/invitation';
 
 const API_URL = `${environment.apiUrl}/vehicles`;
 
+// Auth mock
+
+const authMock = {
+  currentUser: {
+    uid: 'JordiTheBest',
+    getIdToken: () => Promise.resolve('Mytoken')
+  }
+};
+
+// Vehicle mocks
+
 const ferrariMock: VehicleInterface = {
-  _id: '1', 
-  name: 'Ferrari', 
-  model: 'F8 Tributo', 
-  plate: 'F123', 
-  location: { 
-    lat: 41, 
-    lng: 2 
+  _id: '1',
+  name: 'Ferrari',
+  model: 'F8 Tributo',
+  plate: 'F123',
+  location: {
+    lat: 41,
+    lng: 2
   }
 };
 
@@ -36,11 +47,17 @@ const paganiMock: VehicleInterface = {
 
 const vehiclesMock: VehicleInterface[] = [ferrariMock, paganiMock];
 
-const authMock = {
-  currentUser: {
-    uid: 'JordiTheBest',
-    getIdToken: () => Promise.resolve('Mytoken')
-  }
+// Invitation mocks
+
+const pendingInvitationMock: VehicleInvitation = {
+  _id: 'invitation-1',
+  vehicleId: '1',
+  vehicleName: 'Ferrari',
+  ownerId: 'JordiTheBest',
+  ownerEmail: 'jordi@test.com',
+  invitedEmail: 'test@test.com',
+  status: InvitationStatus.Pending,
+  invitedAt: '2026-08-10'
 };
 
 describe('VehicleService', () => {
@@ -472,6 +489,248 @@ describe('VehicleService', () => {
 
       expect(status).toBe(404);
       expect(message).toBe('Vehicle not found');
+    });
+
+  });
+
+  describe('inviteUser (mock) pending invitations', () => {
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock, paganiMock]);
+    });
+
+    it('should fail with a conflict when the email already has a pending invitation for the vehicle', () => {
+      let status: number | undefined;
+      let message: string | undefined;
+
+      service.inviteUser('1', 'test@test.com').subscribe();
+      service.inviteUser('1', 'test@test.com').subscribe({
+        error: (error: { status: number; error: { message: string } }) => {
+          status = error.status;
+          message = error.error.message;
+        }
+      });
+
+      expect(status).toBe(409);
+      expect(message).toBe('This user already has a pending invitation for this vehicle');
+    });
+
+    it('should allow inviting the same email to another vehicle', () => {
+      let failed = false;
+
+      service.inviteUser('1', 'test@test.com').subscribe();
+      service.inviteUser('2', 'test@test.com').subscribe({ error: () => failed = true });
+
+      expect(failed).toBeFalse();
+    });
+
+    it('should allow inviting different emails to the same vehicle', () => {
+      let failed = false;
+
+      service.inviteUser('1', 'first@test.com').subscribe();
+      service.inviteUser('1', 'second@test.com').subscribe({ error: () => failed = true });
+
+      expect(failed).toBeFalse();
+    });
+
+  });
+
+  describe('getVehicleInvitations', () => {
+
+    it('should call GET /vehicles/:id/invitations', () => {
+      service.getVehicleInvitations('1').subscribe();
+
+      const req = httpMock.expectOne(`${API_URL}/1/invitations`);
+      expect(req.request.method).toBe('GET');
+
+      req.flush([]);
+    });
+
+    it('should emit the invitations returned by the backend', () => {
+      let result: VehicleInvitation[] | undefined;
+      service.getVehicleInvitations('1').subscribe(invitations => result = invitations);
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush([pendingInvitationMock]);
+
+      expect(result).toEqual([pendingInvitationMock]);
+    });
+
+    it('should not modify the vehicles signal', () => {
+      loadMockVehicles([ferrariMock]);
+      service.getVehicleInvitations('1').subscribe();
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush([pendingInvitationMock]);
+
+      expect(service.vehicles()).toEqual([ferrariMock]);
+    });
+
+    it('should propagate the error of the backend', () => {
+      let status: number | undefined;
+      service.getVehicleInvitations('1').subscribe({
+        error: (error: { status: number }) => status = error.status
+      });
+
+      httpMock.expectOne(`${API_URL}/1/invitations`).flush(
+        { message: 'Only the owner can manage the invitations of the vehicle' },
+        { status: 403, statusText: 'Forbidden' }
+      );
+
+      expect(status).toBe(403);
+    });
+
+  });
+
+  describe('getVehicleInvitations (mock)', () => {
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock, paganiMock]);
+    });
+
+    const invitedEmails = (vehicleId: string): string[] => {
+      let result: VehicleInvitation[] = [];
+      service.getVehicleInvitations(vehicleId).subscribe(invitations => result = invitations);
+
+      return result.map(invitation => invitation.invitedEmail);
+    };
+
+    it('should not call the backend', () => {
+      service.getVehicleInvitations('1').subscribe();
+
+      expect(httpMock.match(`${API_URL}/1/invitations`)).toHaveSize(0);
+    });
+
+    it('should emit an empty list when nobody was invited', () => {
+      expect(invitedEmails('1')).toEqual([]);
+    });
+
+    it('should emit only the invitations created for that vehicle', () => {
+      service.inviteUser('1', 'first@test.com').subscribe();
+      service.inviteUser('2', 'second@test.com').subscribe();
+
+      expect(invitedEmails('1')).toEqual(['first@test.com']);
+    });
+
+    it('should emit the newest invitation first', () => {
+      service.inviteUser('1', 'first@test.com').subscribe();
+      service.inviteUser('1', 'second@test.com').subscribe();
+
+      expect(invitedEmails('1')).toEqual(['second@test.com', 'first@test.com']);
+    });
+
+  });
+
+  describe('cancelInvitation', () => {
+
+    it('should call DELETE /vehicles/:id/invitations/:invitationId', () => {
+      service.cancelInvitation('1', 'invitation-1').subscribe();
+
+      const req = httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`);
+      expect(req.request.method).toBe('DELETE');
+
+      req.flush(pendingInvitationMock);
+    });
+
+    it('should emit the cancelled invitation returned by the backend', () => {
+      let result: VehicleInvitation | undefined;
+      service.cancelInvitation('1', 'invitation-1').subscribe(invitation => result = invitation);
+
+      httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`).flush(pendingInvitationMock);
+
+      expect(result).toEqual(pendingInvitationMock);
+    });
+
+    it('should not modify the vehicles signal', () => {
+      loadMockVehicles([ferrariMock]);
+      service.cancelInvitation('1', 'invitation-1').subscribe();
+
+      httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`).flush(pendingInvitationMock);
+
+      expect(service.vehicles()).toEqual([ferrariMock]);
+    });
+
+    it('should propagate the error of the backend', () => {
+      let status: number | undefined;
+      service.cancelInvitation('1', 'invitation-1').subscribe({
+        error: (error: { status: number }) => status = error.status
+      });
+
+      httpMock.expectOne(`${API_URL}/1/invitations/invitation-1`).flush(
+        { message: 'Invitation not found' },
+        { status: 404, statusText: 'Not Found' }
+      );
+
+      expect(status).toBe(404);
+    });
+
+  });
+
+  describe('cancelInvitation (mock)', () => {
+
+    let invitation: VehicleInvitation;
+
+    beforeEach(() => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      service.vehicles.set([ferrariMock, paganiMock]);
+      service.inviteUser('1', 'test@test.com').subscribe(created => invitation = created);
+    });
+
+    const pendingIds = (vehicleId: string): string[] => {
+      let result: VehicleInvitation[] = [];
+      service.getVehicleInvitations(vehicleId).subscribe(invitations => result = invitations);
+
+      return result.map(item => item._id);
+    };
+
+    const failureOf = (vehicleId: string, invitationId: string): { status?: number; message?: string } => {
+      const failure: { status?: number; message?: string } = {};
+
+      service.cancelInvitation(vehicleId, invitationId).subscribe({
+        error: (error: { status: number; error: { message: string } }) => {
+          failure.status = error.status;
+          failure.message = error.error.message;
+        }
+      });
+
+      return failure;
+    };
+
+    it('should not call the backend', () => {
+      service.cancelInvitation('1', invitation._id).subscribe();
+
+      expect(httpMock.match(`${API_URL}/1/invitations/${invitation._id}`)).toHaveSize(0);
+    });
+
+    it('should emit the cancelled invitation', () => {
+      let result: VehicleInvitation | undefined;
+      service.cancelInvitation('1', invitation._id).subscribe(cancelled => result = cancelled);
+
+      expect(result).toEqual(invitation);
+    });
+
+    it('should remove the invitation from the pending list', () => {
+      service.cancelInvitation('1', invitation._id).subscribe();
+
+      expect(pendingIds('1')).toEqual([]);
+    });
+
+    it('should keep the other invitations', () => {
+      let other: VehicleInvitation | undefined;
+      service.inviteUser('1', 'other@test.com').subscribe(created => other = created);
+
+      service.cancelInvitation('1', invitation._id).subscribe();
+
+      expect(pendingIds('1')).toEqual([other!._id]);
+    });
+
+    it('should fail with a not found error when the invitation does not exist', () => {
+      expect(failureOf('1', 'unknown')).toEqual({ status: 404, message: 'Invitation not found' });
+    });
+
+    it('should fail with a not found error when the invitation belongs to another vehicle', () => {
+      expect(failureOf('2', invitation._id)).toEqual({ status: 404, message: 'Invitation not found' });
+      expect(pendingIds('1')).toEqual([invitation._id]);
     });
 
   });

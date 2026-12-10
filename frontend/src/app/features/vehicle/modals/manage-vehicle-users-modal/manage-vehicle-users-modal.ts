@@ -1,7 +1,9 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { VehicleInterface } from '../../models/vehicle';
+import { VehicleInvitation } from '../../../invitations/models/invitation';
 import { AuthorizationService } from '../../../../core/services/authorization/authorization-service';
 import { VehicleMessagesService } from '../../i18n/vehicle-messages-service';
 import { DeleteButtonComponent } from "../../../../shared/ui/buttons/delete-button/delete-button";
@@ -11,6 +13,7 @@ import { DeleteButtonComponent } from "../../../../shared/ui/buttons/delete-butt
   standalone: true,
   imports: [
     FormsModule,
+    DatePipe,
     DeleteButtonComponent
   ],
   templateUrl: './manage-vehicle-users-modal.html',
@@ -25,6 +28,7 @@ export class ManageVehicleUsersModalComponent {
   public readonly usersMsg = this.messagesService.users;
 
   vehicle = input.required<VehicleInterface | null>();
+  pendingInvitations = input<VehicleInvitation[]>([]);
 
   email = signal('');
   loading = signal(false);
@@ -32,6 +36,7 @@ export class ManageVehicleUsersModalComponent {
   success = signal('');
 
   inviteUser = output<string>();
+  cancelInvitation = output<string>();
   removeUser = output<string>();
   modalCancel = output<void>();
 
@@ -54,6 +59,10 @@ export class ManageVehicleUsersModalComponent {
     this.error.set('');
     this.loading.set(true);
     this.inviteUser.emit(emailValue);
+  }
+
+  onCancelInvitation(invitationId: string): void {
+    this.cancelInvitation.emit(invitationId);
   }
   
   onRemoveUser(userId: string): void {

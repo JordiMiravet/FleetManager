@@ -41,6 +41,34 @@
 
         </div>
         @if(isOwner()) {
+            <div class="modal__section" aria-live="polite">
+                <h3 class="modal__section-title">{{ usersMsg.status.pendingInvitations }}</h3>
+
+                @if(pendingInvitations().length) {
+                    <ul class="modal__user-list">
+                        @for(invitation of pendingInvitations(); track invitation._id){
+                            <li class="modal__user modal__invitation">
+                                <span class="modal__user-email">
+                                    {{ invitation.invitedEmail }}
+                                    <time
+                                        class="modal__invitation-date"
+                                        [attr.datetime]="invitation.invitedAt"
+                                    >· {{ invitation.invitedAt | date: 'mediumDate' }}</time>
+                                </span>
+                                <app-delete-button
+                                    (delete)="onCancelInvitation(invitation._id)"
+                                    [attr.aria-label]="usersMsg.aria.cancelInvitation(invitation.invitedEmail)"
+                                ></app-delete-button>
+                            </li>
+                        }
+                    </ul>
+                } @else {
+                    <p class="modal__empty modal__empty--invitations" role="status">
+                        {{ usersMsg.status.noPendingInvitations }}
+                    </p>
+                }
+            </div>
+
             <div class="modal__section">
                 <div class="modal__form">
                     <label for="userEmail" class="modal__label">{{ usersMsg.fields.invite.label }}</label>
