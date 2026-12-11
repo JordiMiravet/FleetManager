@@ -225,95 +225,25 @@ describe('Vehicles (e2e)', () => {
     });
   });
 
-  describe('POST /vehicles/:id/users', () => {
-    it('lets the owner share the vehicle by email', async () => {
-      const vehicle = await createVehicle(t, owner.uid);
-
-      const res = await as(t, owner.uid)
-        .post(`/vehicles/${vehicle._id}/users`)
-        .send({ email: ` ${guest.email} ` })
-        .expect(201);
-
-      expect(res.body).toEqual({
-        message: 'User added successfully',
-        userId: guest.uid,
-        email: guest.email,
-      });
-      await as(t, guest.uid).get(`/vehicles/${vehicle._id}`).expect(200);
-    });
-
-    it('returns 403 when a shared user tries to share the vehicle', async () => {
-      const vehicle = await createVehicle(t, owner.uid);
-      await shareVehicle(t, vehicle._id, owner.uid, guest.email);
-
-      const res = await as(t, guest.uid)
-        .post(`/vehicles/${vehicle._id}/users`)
-        .send({ email: stranger.email })
-        .expect(403);
-
-      expect(res.body).toMatchObject({
-        message: 'Only the owner can share the vehicle',
-      });
-    });
-
-    it('returns 404 when the user has no access to the vehicle', async () => {
-      const vehicle = await createVehicle(t, owner.uid);
-
-      await as(t, stranger.uid)
-        .post(`/vehicles/${vehicle._id}/users`)
-        .send({ email: guest.email })
-        .expect(404);
-    });
-
-    it('returns 404 when no user exists with that email', async () => {
-      const vehicle = await createVehicle(t, owner.uid);
-
-      const res = await as(t, owner.uid)
-        .post(`/vehicles/${vehicle._id}/users`)
-        .send({ email: 'nobody@example.com' })
-        .expect(404);
-
-      expect(res.body).toMatchObject({
-        message: 'User not found with this email',
-      });
-    });
-
-    it('returns 400 when the owner adds themself', async () => {
-      const vehicle = await createVehicle(t, owner.uid);
-
-      const res = await as(t, owner.uid)
-        .post(`/vehicles/${vehicle._id}/users`)
-        .send({ email: owner.email })
-        .expect(400);
-
-      expect(res.body).toMatchObject({ message: 'You cannot add yourself' });
-    });
-
-    it('returns 400 when the user already has access', async () => {
-      const vehicle = await createVehicle(t, owner.uid);
-      await shareVehicle(t, vehicle._id, owner.uid, guest.email);
-
-      const res = await as(t, owner.uid)
-        .post(`/vehicles/${vehicle._id}/users`)
-        .send({ email: guest.email })
-        .expect(400);
-
-      expect(res.body).toMatchObject({
-        message: 'User already has access to this vehicle',
-      });
-    });
-
-    it.each([
-      ['an invalid email', { email: 'not-an-email' }],
-      ['a missing email', {}],
-      ['an unknown property', { email: 'a@b.com', role: 'admin' }],
-    ])('returns 400 for %s', async (_label, body) => {
+  describe('POST /vehicles/:id/users (removed)', () => {
+    it('returns 404 because sharing is done with invitations', async () => {
       const vehicle = await createVehicle(t, owner.uid);
 
       await as(t, owner.uid)
         .post(`/vehicles/${vehicle._id}/users`)
-        .send(body)
-        .expect(400);
+        .send({ email: guest.email })
+        .expect(404);
+    });
+
+    it('does not give access to the user', async () => {
+      const vehicle = await createVehicle(t, owner.uid);
+
+      await as(t, owner.uid)
+        .post(`/vehicles/${vehicle._id}/users`)
+        .send({ email: guest.email })
+        .expect(404);
+
+      expect((await as(t, guest.uid).get('/vehicles')).body).toEqual([]);
     });
   });
 
