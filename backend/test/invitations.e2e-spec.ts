@@ -820,4 +820,22 @@ describe('Invitations (e2e)', () => {
       expect(await pendingIds(stranger.uid)).toEqual([invitation._id]);
     });
   });
+
+  describe('after removing a user from a vehicle', () => {
+    it('lets the owner invite the user again', async () => {
+      await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+      await as(t, owner.uid)
+        .delete(`/vehicles/${vehicle._id}/users/${guest.uid}`)
+        .expect(200);
+
+      const invitation = await inviteUser(
+        t,
+        vehicle._id,
+        owner.uid,
+        guest.email,
+      );
+
+      expect(await pendingIds(guest.uid)).toEqual([invitation._id]);
+    });
+  });
 });
