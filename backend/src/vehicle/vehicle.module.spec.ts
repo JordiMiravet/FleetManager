@@ -2,6 +2,7 @@ import { Type } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventsModule } from '../events/events.module';
+import { InvitationsModule } from '../invitations/invitations.module';
 import { VehicleAccessModule } from './access/vehicle-access.module';
 import { VehicleSchema } from './schemas/vehicle.schema';
 import { VehicleController } from './vehicle.controller';
@@ -34,6 +35,10 @@ jest.mock('../events/events.module', () => ({
   EventsModule: class EventsModule {},
 }));
 
+jest.mock('../invitations/invitations.module', () => ({
+  InvitationsModule: class InvitationsModule {},
+}));
+
 jest.mock('@nestjs/mongoose', () => ({
   MongooseModule: {
     forFeature: jest
@@ -50,6 +55,7 @@ describe('VehicleModule', () => {
     it.each<[string, Type<unknown>]>([
       ['VehicleAccessModule', VehicleAccessModule],
       ['EventsModule', EventsModule],
+      ['InvitationsModule', InvitationsModule],
     ])('imports %s', (_name, imported) => {
       expect(metadata('imports')).toContain(imported);
     });
