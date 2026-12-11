@@ -134,6 +134,10 @@ export class InvitationsService {
     return this.answerPending(id, userId, InvitationStatus.Declined);
   }
 
+  async deleteByVehicle(vehicleId: string): Promise<void> {
+    await this.invitationModel.deleteMany({ vehicleId }).exec();
+  }
+
   private async findVehicleOfOwner(
     vehicleId: string,
     ownerId: string,
