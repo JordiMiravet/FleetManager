@@ -15,5 +15,6 @@ import { VehicleInvitationsController } from './vehicle-invitations.controller';
   ],
   controllers: [VehicleInvitationsController, InvitationsController],
   providers: [InvitationsService],
+  exports: [InvitationsService],
 })
 export class InvitationsModule {}
