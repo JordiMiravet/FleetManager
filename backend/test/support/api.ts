@@ -76,10 +76,11 @@ export async function shareVehicle(
   ownerUid: string,
   email: string,
 ): Promise<void> {
-  await as(t, ownerUid)
-    .post(`/vehicles/${vehicleId}/users`)
-    .send({ email })
-    .expect(201);
+  const invitation = await inviteUser(t, vehicleId, ownerUid, email);
+
+  await as(t, invitation.invitedUserId)
+    .post(`/invitations/${invitation._id}/accept`)
+    .expect(200);
 }
 
 export async function createEvent(
