@@ -19,13 +19,18 @@ jest.mock('../auth/firebase-auth.guard', () => ({
   FirebaseAuthGuard: class FirebaseAuthGuard {},
 }));
 
+// VehicleService imports InvitationsService, which imports Firebase and
+// @nestjs/config, an ES module that Jest cannot load in this CommonJS setup.
+jest.mock('../invitations/invitations.service', () => ({
+  InvitationsService: class InvitationsService {},
+}));
+
 const ROUTES: [keyof VehicleController, RequestMethod, string][] = [
   ['getAll', RequestMethod.GET, '/'],
   ['getOne', RequestMethod.GET, ':id'],
   ['create', RequestMethod.POST, '/'],
   ['update', RequestMethod.PUT, ':id'],
   ['delete', RequestMethod.DELETE, ':id'],
-  ['addUserByEmail', RequestMethod.POST, ':id/users'],
   ['removeUser', RequestMethod.DELETE, ':id/users/:userId'],
 ];
 
@@ -41,7 +46,6 @@ describe('VehicleController', () => {
   };
 
   const sharingService = {
-    addUserByEmail: jest.fn(),
     removeUser: jest.fn(),
   };
 
@@ -83,6 +87,23 @@ describe('VehicleController', () => {
         expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
       },
     );
+
+    it('does not expose a route to add users directly', () => {
+      const handlers = Object.getOwnPropertyNames(VehicleController.prototype)
+        .filter((name) => name !== 'constructor')
+        .map(
+          (name) =>
+            VehicleController.prototype[name as keyof VehicleController],
+        ) as object[];
+
+      const addUserRoutes = handlers.filter(
+        (handler) =>
+          Reflect.getMetadata(PATH_METADATA, handler) === ':id/users' &&
+          Reflect.getMetadata(METHOD_METADATA, handler) === RequestMethod.POST,
+      );
+
+      expect(addUserRoutes).toEqual([]);
+    });
   });
 
   describe('getAll', () => {
@@ -185,32 +206,6 @@ describe('VehicleController', () => {
       await expect(controller.delete('vehicle-1', 'user-1')).rejects.toBe(
         failure,
       );
-    });
-  });
-
-  describe('addUserByEmail', () => {
-    const body = { email: 'user@example.com' };
-
-    it('shares the vehicle with the user of that email', async () => {
-      const result = { message: 'User added successfully' };
-      sharingService.addUserByEmail.mockResolvedValue(result);
-
-      await expect(
-        controller.addUserByEmail('vehicle-1', body, 'owner-1'),
-      ).resolves.toBe(result);
-      expect(sharingService.addUserByEmail).toHaveBeenCalledWith(
-        'vehicle-1',
-        'user@example.com',
-        'owner-1',
-      );
-    });
-
-    it('propagates the error of the service', async () => {
-      sharingService.addUserByEmail.mockRejectedValue(failure);
-
-      await expect(
-        controller.addUserByEmail('vehicle-1', body, 'owner-1'),
-      ).rejects.toBe(failure);
     });
   });
 

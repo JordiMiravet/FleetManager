@@ -19,6 +19,7 @@ interface InvitationModelMock extends jest.Mock {
   findOneAndUpdate: jest.Mock;
   findOneAndDelete: jest.Mock;
   updateOne: jest.Mock;
+  deleteMany: jest.Mock;
 }
 
 const EMAIL = 'user@example.com';
@@ -36,6 +37,7 @@ const createInvitationModelMock = (save: jest.Mock): InvitationModelMock =>
       findOneAndUpdate: jest.fn(),
       findOneAndDelete: jest.fn(),
       updateOne: jest.fn(),
+      deleteMany: jest.fn(),
     },
   );
 
@@ -505,6 +507,39 @@ describe('InvitationsService', () => {
         );
         expect(invitationModel.findOneAndDelete).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('deleteByVehicle', () => {
+    const deleteInvitations = () => service.deleteByVehicle('vehicle-1');
+
+    it('deletes every invitation of the vehicle whatever its status', async () => {
+      invitationModel.deleteMany.mockReturnValue(
+        resolvingQuery({ deletedCount: 2 }),
+      );
+
+      await expect(deleteInvitations()).resolves.toBeUndefined();
+
+      expect(invitationModel.deleteMany).toHaveBeenCalledWith({
+        vehicleId: 'vehicle-1',
+      });
+    });
+
+    it('does not fail when the vehicle has no invitations', async () => {
+      invitationModel.deleteMany.mockReturnValue(
+        resolvingQuery({ deletedCount: 0 }),
+      );
+
+      await expect(deleteInvitations()).resolves.toBeUndefined();
+    });
+
+    it('does not hide persistence errors', async () => {
+      const error = new Error('database');
+      invitationModel.deleteMany.mockReturnValue({
+        exec: jest.fn().mockRejectedValue(error),
+      });
+
+      await expect(deleteInvitations()).rejects.toBe(error);
     });
   });
 });

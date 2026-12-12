@@ -12,6 +12,7 @@ import { CreateVehicleDto } from './dtos/create-vehicle.dto';
 import { UpdateVehicleDto } from './dtos/update-vehicle.dto';
 import { VehicleAccessService } from './access/vehicle-access.service';
 import { EventsService } from '../events/events.service';
+import { InvitationsService } from '../invitations/invitations.service';
 
 const OWNER_ONLY_FIELDS = ['name', 'model', 'plate', 'imageUrl'] as const;
 
@@ -21,6 +22,7 @@ export class VehicleService {
     @InjectModel(Vehicle.name)
     private readonly vehicleModel: Model<VehicleDocument>,
     private readonly eventsService: EventsService,
+    private readonly invitationsService: InvitationsService,
     private readonly vehicleAccessService: VehicleAccessService,
   ) {}
 
@@ -132,16 +134,9 @@ export class VehicleService {
     }
 
     await this.eventsService.deleteByVehicle(_id);
+    await this.invitationsService.deleteByVehicle(_id);
 
     return deletedVehicle;
-  }
-
-  async addUserToVehicle(
-    vehicleId: string,
-    userId: string,
-    email: string,
-  ): Promise<void> {
-    return this.vehicleAccessService.addUser(vehicleId, userId, email);
   }
 
   async removeUserFromVehicle(

@@ -376,7 +376,7 @@ describe('Invitations (e2e)', () => {
       expect((res.body as ErrorBody).message).toBe('The id is not valid');
     });
 
-    it('returns 404 and keeps the invitation pending when the vehicle no longer exists', async () => {
+    it('returns 404 when the vehicle was deleted together with its invitations', async () => {
       const invitation = await inviteUser(
         t,
         vehicle._id,
@@ -387,8 +387,8 @@ describe('Invitations (e2e)', () => {
 
       const res = await accept(guest.uid, invitation._id).expect(404);
 
-      expect((res.body as ErrorBody).message).toBe('Vehicle not found');
-      expect(await pendingIds(guest.uid)).toEqual([invitation._id]);
+      expect((res.body as ErrorBody).message).toBe('Invitation not found');
+      expect(await pendingIds(guest.uid)).toEqual([]);
     });
   });
 
@@ -774,6 +774,68 @@ describe('Invitations (e2e)', () => {
 
         expect((res.body as ErrorBody).message).toBe('The id is not valid');
       });
+    });
+  });
+
+  describe('deleting a vehicle', () => {
+    it('deletes its pending invitations', async () => {
+      await inviteUser(t, vehicle._id, owner.uid, guest.email);
+
+      await as(t, owner.uid).delete(`/vehicles/${vehicle._id}`).expect(200);
+
+      expect(await pendingIds(guest.uid)).toEqual([]);
+    });
+
+    it('deletes the pending invitations of every recipient', async () => {
+      await inviteUser(t, vehicle._id, owner.uid, guest.email);
+      await inviteUser(t, vehicle._id, owner.uid, stranger.email);
+
+      await as(t, owner.uid).delete(`/vehicles/${vehicle._id}`).expect(200);
+
+      expect(await pendingIds(guest.uid)).toEqual([]);
+      expect(await pendingIds(stranger.uid)).toEqual([]);
+    });
+
+    it('keeps the invitations of the other vehicles', async () => {
+      const other = await createVehicle(t, owner.uid);
+      await inviteUser(t, vehicle._id, owner.uid, guest.email);
+      const kept = await inviteUser(t, other._id, owner.uid, guest.email);
+
+      await as(t, owner.uid).delete(`/vehicles/${vehicle._id}`).expect(200);
+
+      expect(await pendingIds(guest.uid)).toEqual([kept._id]);
+    });
+
+    it('keeps the invitations when a shared user tries to delete the vehicle', async () => {
+      await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+      const invitation = await inviteUser(
+        t,
+        vehicle._id,
+        owner.uid,
+        stranger.email,
+      );
+
+      await as(t, guest.uid).delete(`/vehicles/${vehicle._id}`).expect(403);
+
+      expect(await pendingIds(stranger.uid)).toEqual([invitation._id]);
+    });
+  });
+
+  describe('after removing a user from a vehicle', () => {
+    it('lets the owner invite the user again', async () => {
+      await shareVehicle(t, vehicle._id, owner.uid, guest.email);
+      await as(t, owner.uid)
+        .delete(`/vehicles/${vehicle._id}/users/${guest.uid}`)
+        .expect(200);
+
+      const invitation = await inviteUser(
+        t,
+        vehicle._id,
+        owner.uid,
+        guest.email,
+      );
+
+      expect(await pendingIds(guest.uid)).toEqual([invitation._id]);
     });
   });
 });

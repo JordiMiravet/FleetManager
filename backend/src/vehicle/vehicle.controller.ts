@@ -12,7 +12,6 @@ import { VehicleService } from './vehicle.service';
 import { VehicleSharingService } from './vehicle-sharing.service';
 import { CreateVehicleDto } from './dtos/create-vehicle.dto';
 import { UpdateVehicleDto } from './dtos/update-vehicle.dto';
-import { AddVehicleUserDto } from './dtos/add-vehicle-user.dto';
 import { FirebaseAuthGuard } from '../auth/firebase-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { ParseMongoIdPipe } from '../common/pipes/parse-mongo-id.pipe';
@@ -61,19 +60,6 @@ export class VehicleController {
     @CurrentUser('uid') userId: string,
   ) {
     return this.vehicleService.delete(id, userId);
-  }
-
-  @Post(':id/users')
-  addUserByEmail(
-    @Param('id', ParseMongoIdPipe) vehicleId: string,
-    @Body() body: AddVehicleUserDto,
-    @CurrentUser('uid') ownerId: string,
-  ) {
-    return this.vehicleSharingService.addUserByEmail(
-      vehicleId,
-      body.email,
-      ownerId,
-    );
   }
 
   @Delete(':id/users/:userId')

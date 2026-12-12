@@ -50,6 +50,10 @@ describe('InvitationsModule', () => {
     expect(metadata('providers')).toEqual([InvitationsService]);
   });
 
+  it('exports InvitationsService so the vehicle module can use it', () => {
+    expect(metadata('exports')).toEqual([InvitationsService]);
+  });
+
   describe('imports', () => {
     it('imports VehicleAccessModule', () => {
       expect(metadata('imports')).toContain(VehicleAccessModule);

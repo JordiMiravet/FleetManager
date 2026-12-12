@@ -8,10 +8,17 @@ import {
 import { expectHttpError } from '../common/testing/expect-http-error';
 import { resolvingQuery } from '../common/testing/mongoose-mocks';
 import { EventsService } from '../events/events.service';
+import { InvitationsService } from '../invitations/invitations.service';
 import { VehicleAccessService } from './access/vehicle-access.service';
 import { UpdateVehicleDto } from './dtos/update-vehicle.dto';
 import { VehicleDocument } from './schemas/vehicle.schema';
 import { VehicleService } from './vehicle.service';
+
+// InvitationsService imports Firebase and @nestjs/config, an ES module that
+// Jest cannot load in this CommonJS setup.
+jest.mock('../invitations/invitations.service', () => ({
+  InvitationsService: class InvitationsService {},
+}));
 
 interface VehicleModelMock extends jest.Mock {
   findOneAndUpdate: jest.Mock;
@@ -30,8 +37,8 @@ describe('VehicleService', () => {
   let saveVehicle: jest.Mock;
   let findAccessibleVehicle: jest.Mock;
   let findAccessibleVehicles: jest.Mock;
-  let addUser: jest.Mock;
-  let deleteByVehicle: jest.Mock;
+  let deleteEventsByVehicle: jest.Mock;
+  let deleteInvitationsByVehicle: jest.Mock;
   let service: VehicleService;
 
   beforeEach(() => {
@@ -48,16 +55,18 @@ describe('VehicleService', () => {
     );
     findAccessibleVehicle = jest.fn();
     findAccessibleVehicles = jest.fn();
-    addUser = jest.fn();
-    deleteByVehicle = jest.fn().mockResolvedValue(undefined);
+    deleteEventsByVehicle = jest.fn().mockResolvedValue(undefined);
+    deleteInvitationsByVehicle = jest.fn().mockResolvedValue(undefined);
 
     service = new VehicleService(
       vehicleModel as unknown as Model<VehicleDocument>,
-      { deleteByVehicle } as unknown as EventsService,
+      { deleteByVehicle: deleteEventsByVehicle } as unknown as EventsService,
+      {
+        deleteByVehicle: deleteInvitationsByVehicle,
+      } as unknown as InvitationsService,
       {
         findAccessibleVehicle,
         findAccessibleVehicles,
-        addUser,
         isOwner: (found: { userId: string }, userId: string) =>
           found.userId === userId,
         buildAccessFilter: accessFilterFor,
@@ -268,7 +277,7 @@ describe('VehicleService', () => {
       vehicleModel.findOneAndDelete.mockReturnValue(resolvingQuery(vehicle));
     });
 
-    it('deletes the vehicle and all its events when the user is the owner', async () => {
+    it('deletes the vehicle, its events and its invitations when the user is the owner', async () => {
       await expect(service.delete('vehicle-1', 'owner-1')).resolves.toBe(
         vehicle,
       );
@@ -277,7 +286,8 @@ describe('VehicleService', () => {
         _id: 'vehicle-1',
         userId: 'owner-1',
       });
-      expect(deleteByVehicle).toHaveBeenCalledWith('vehicle-1');
+      expect(deleteEventsByVehicle).toHaveBeenCalledWith('vehicle-1');
+      expect(deleteInvitationsByVehicle).toHaveBeenCalledWith('vehicle-1');
     });
 
     describe('when the vehicle cannot be deleted', () => {
@@ -290,7 +300,8 @@ describe('VehicleService', () => {
           NOT_FOUND,
         );
         expect(vehicleModel.findOneAndDelete).not.toHaveBeenCalled();
-        expect(deleteByVehicle).not.toHaveBeenCalled();
+        expect(deleteEventsByVehicle).not.toHaveBeenCalled();
+        expect(deleteInvitationsByVehicle).not.toHaveBeenCalled();
       });
 
       it('rejects a shared user who is not the owner', async () => {
@@ -300,10 +311,11 @@ describe('VehicleService', () => {
           'Only the owner can delete the vehicle',
         );
         expect(vehicleModel.findOneAndDelete).not.toHaveBeenCalled();
-        expect(deleteByVehicle).not.toHaveBeenCalled();
+        expect(deleteEventsByVehicle).not.toHaveBeenCalled();
+        expect(deleteInvitationsByVehicle).not.toHaveBeenCalled();
       });
 
-      it('does not delete the events when the vehicle was already deleted', async () => {
+      it('does not delete the events or the invitations when the vehicle was already deleted', async () => {
         vehicleModel.findOneAndDelete.mockReturnValue(resolvingQuery(null));
 
         await expectHttpError(
@@ -311,41 +323,34 @@ describe('VehicleService', () => {
           HttpStatus.NOT_FOUND,
           NOT_FOUND,
         );
-        expect(deleteByVehicle).not.toHaveBeenCalled();
+        expect(deleteEventsByVehicle).not.toHaveBeenCalled();
+        expect(deleteInvitationsByVehicle).not.toHaveBeenCalled();
       });
     });
 
-    it('propagates the error when deleting the events fails', async () => {
-      deleteByVehicle.mockRejectedValue(new Error('Failed to delete events'));
+    describe('when the related data cannot be deleted', () => {
+      it('propagates the error when deleting the events fails', async () => {
+        deleteEventsByVehicle.mockRejectedValue(
+          new Error('Failed to delete events'),
+        );
 
-      await expect(service.delete('vehicle-1', 'owner-1')).rejects.toThrow(
-        'Failed to delete events',
-      );
-      expect(deleteByVehicle).toHaveBeenCalledWith('vehicle-1');
-    });
-  });
+        await expect(service.delete('vehicle-1', 'owner-1')).rejects.toThrow(
+          'Failed to delete events',
+        );
+        expect(deleteEventsByVehicle).toHaveBeenCalledWith('vehicle-1');
+        expect(deleteInvitationsByVehicle).not.toHaveBeenCalled();
+      });
 
-  describe('addUserToVehicle', () => {
-    const add = () =>
-      service.addUserToVehicle('vehicle-1', 'user-2', 'user@example.com');
+      it('propagates the error when deleting the invitations fails', async () => {
+        deleteInvitationsByVehicle.mockRejectedValue(
+          new Error('Failed to delete invitations'),
+        );
 
-    it('delegates to the access service', async () => {
-      addUser.mockResolvedValue(undefined);
-
-      await expect(add()).resolves.toBeUndefined();
-
-      expect(addUser).toHaveBeenCalledWith(
-        'vehicle-1',
-        'user-2',
-        'user@example.com',
-      );
-    });
-
-    it('propagates the error of the access service', async () => {
-      const failure = new Error('Service failure');
-      addUser.mockRejectedValue(failure);
-
-      await expect(add()).rejects.toBe(failure);
+        await expect(service.delete('vehicle-1', 'owner-1')).rejects.toThrow(
+          'Failed to delete invitations',
+        );
+        expect(deleteInvitationsByVehicle).toHaveBeenCalledWith('vehicle-1');
+      });
     });
   });
 
