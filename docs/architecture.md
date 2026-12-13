@@ -53,6 +53,7 @@ flowchart TD
     BA --> AUTH["Auth"]
     BA --> VEH["Vehicle"]
     BA --> EVT["Events"]
+    BA --> INV["Invitations"]
 ```
 
 The architectural decisions behind Fleet Manager are documented as Architecture Decision Records (ADRs). The [ADR index](decisions/index.md) provides a centralized overview of all documented decisions, including their status and date.
@@ -92,7 +93,7 @@ Examples include:
 
 - Global layout components such as the header, navigation, account drawer, notification interface and the layout messages (i18n) service.
 - Route guards for authentication and guest access.
-- Cross-cutting services such as authorization, data source management, geolocation, theme management and vehicle access.
+- Cross-cutting services such as authorization, data source management, geolocation and theme management.
 
 ### Features
 
@@ -111,7 +112,7 @@ For example:
 
 - `auth` manages authentication and registration.
 - `vehicle` contains vehicle management functionality.
-- `invitations` manages vehicle access invitations and their statuses.
+- `invitations` shows the pending invitations of the logged user in the notification bell and lets them accept or decline each one.
 - `map` provides the interactive map experience.
 - `calendar` manages vehicle usage scheduling.
 - `graphics` contains the statistics dashboard.
@@ -194,7 +195,8 @@ The following tree shows the main modules and configuration files of the NestJS 
 backend/
 ├─ src/
 │  ├─ auth/                    # Authentication
-│  │  ├─ firebase/             # Firebase Admin service and module
+│  │  ├─ firebase/             # Firebase Admin service, module and error helpers
+│  │  │  ├─ firebase-errors.ts
 │  │  │  ├─ firebase.module.ts
 │  │  │  └─ firebase.service.ts
 │  │  ├─ auth.controller.ts
@@ -215,11 +217,19 @@ backend/
 │  │  ├─ events.controller.ts
 │  │  ├─ events.module.ts
 │  │  └─ events.service.ts
+│  ├─ invitations/             # Invitation-based vehicle sharing
+│  │  ├─ dtos/                 # Create invitation DTO
+│  │  ├─ enums/                # Invitation status
+│  │  ├─ schemas/              # MongoDB schema (unique index on pending invitations)
+│  │  ├─ invitations.controller.ts          # Routes of the invited user (/invitations)
+│  │  ├─ invitations.module.ts
+│  │  ├─ invitations.service.ts
+│  │  └─ vehicle-invitations.controller.ts  # Routes of the owner (/vehicles/:id/invitations)
 │  ├─ vehicle/                 # Vehicle management
 │  │  ├─ access/               # Shared logic that decides which vehicles a user can access
 │  │  │  ├─ vehicle-access.module.ts
 │  │  │  └─ vehicle-access.service.ts
-│  │  ├─ dtos/                 # Create, update, location and share DTOs
+│  │  ├─ dtos/                 # Create, update and location DTOs
 │  │  ├─ schemas/              # MongoDB schema
 │  │  ├─ vehicle-sharing.service.ts
 │  │  ├─ vehicle.controller.ts
@@ -235,6 +245,7 @@ backend/
 │  ├─ app.e2e-spec.ts
 │  ├─ auth.e2e-spec.ts
 │  ├─ events.e2e-spec.ts
+│  ├─ invitations.e2e-spec.ts
 │  ├─ vehicles.e2e-spec.ts
 │  ├─ jest-e2e.json
 │  └─ tsconfig.e2e.json
