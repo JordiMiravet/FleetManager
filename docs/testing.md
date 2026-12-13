@@ -124,13 +124,13 @@ Current test coverage:
 
 ```text
 =============================== Coverage summary ===============================
-Statements   : 98.57% ( 1107/1123 )
-Branches     : 93.02% ( 200/215 )
-Functions    : 97.81% ( 314/321 )
-Lines        : 98.71% ( 998/1011 )
+Statements   : 98.76% ( 1204/1219 )
+Branches     : 94.58% ( 227/240 )
+Functions    : 98.02% ( 348/355 )
+Lines        : 98.89% ( 1077/1089 )
 ================================================================================
 
-TOTAL: 1017 SUCCESS
+TOTAL: 1142 SUCCESS
 ```
 
 ### Backend Coverage
