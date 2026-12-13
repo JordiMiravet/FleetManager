@@ -75,3 +75,16 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 - **Add a `cancelled` status instead of deleting the invitation:** it would keep a history, but it changes the status enum and the frontend model for a history that nobody uses. It was rejected.
 - **Keep the frontend filter by invitation status:** it was rejected because the backend already returns only the accessible vehicles, so the filter had nothing left to hide.
 - **Deliver the invitations in real time (WebSocket or server-sent events):** it is a larger change that is not needed to make sharing require consent. It was rejected for now.
+
+## Consequences
+
+- A user is added to a vehicle only after accepting, and only the recipient can answer an invitation.
+- The API contract changes for any client other than the frontend: `POST /vehicles/:id/users` no longer exists. The frontend stopped using it in #665, so it was not affected.
+- The backend is covered by unit tests (498 passing in 34 suites, with 100% of statements, branches, functions and lines) and by end-to-end tests (167 passing and 1 todo in 5 suites). The frontend has 1142 passing tests, with Statements 98.76%, Branches 94.58%, Functions 98.02% and Lines 98.89%.
+- The invitation keeps a copy of the vehicle name and the owner email from the moment it was created, so renaming the vehicle is not reflected in a pending invitation.
+- Accepted and declined invitations are kept until the vehicle is deleted. They are not listed by the API, and they do not prevent inviting the user again, since the unique index only covers pending invitations.
+- Looking up the invited email in Firebase tells the owner whether an account exists for it. The direct sharing already behaved like this.
+- Accepting is two writes without a transaction. If putting the invitation back to `pending` also fails after adding the user failed, the invitation stays as accepted without giving access, and the owner has to invite the user again. If the owner sends a new invitation at that very moment, the unique index rejects the second write. Both cases are unlikely and were left as they are.
+- If deleting the events or the invitations fails after the vehicle was deleted, they are left without a vehicle. Pending invitations in that state can still be listed by their recipient, but accepting them answers 404.
+- The notification bell loads the invitations when the user logs in, and the list of pending invitations of a vehicle is loaded when the owner opens the modal. A new invitation is seen after reloading, and the user list of the modal shows a user who accepted only after the vehicle list is loaded again.
+- Invitations do not expire.
