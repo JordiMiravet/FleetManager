@@ -98,3 +98,7 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 - Use transactions for accepting an invitation and for the deletion of a vehicle with its events and invitations, if the database is moved to a replica set.
 
 Future changes to how vehicles are shared should be made on the server first, keeping the frontend aligned with them, and covered by unit and end-to-end tests.
+
+---
+
+[↑ Back to top](#adr-0006-invitation-based-vehicle-sharing)
