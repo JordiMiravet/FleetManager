@@ -2,9 +2,11 @@
 
 Back to the [ADR index](index.md).
 
-- **Status:** Accepted
+- **Status:** Accepted. The sharing rule is superseded by [ADR 0006](0006-invitation-based-vehicle-sharing.md); the rest of the decision remains in force.
 - **Date:** 2026-11-08
 - **Related:** Epic #639, tasks #640 to #647 and #648. See the [Architecture Guide](../architecture.md) for the resulting structure.
+
+> **Update (ADR 0006):** sharing is no longer immediate. A user is added to a vehicle only when they accept an invitation, `POST /vehicles/:id/users` and `VehicleSharingService.addUserByEmail` were removed, and the atomic add user operation moved to `VehicleAccessService`. Removing users, the ownership rules, the event rules and the module boundaries described below are unchanged.
 
 ## Context
 
