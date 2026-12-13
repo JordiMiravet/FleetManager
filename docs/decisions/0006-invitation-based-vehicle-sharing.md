@@ -39,3 +39,14 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 | `POST /invitations/:id/decline` | Invited user | Decline the invitation |
 
 `POST /vehicles/:id/users` is removed and now answers 404. `DELETE /vehicles/:id/users/:userId` is unchanged: the owner can remove a user and a shared user can leave the vehicle.
+
+### Rules
+
+- **Owner only:** only the owner can create, list and cancel the invitations of a vehicle. A shared user receives 403 and a user without access receives 404.
+- **Invalid invitees:** inviting yourself or a user who already has access returns 400, and an unknown email returns 404.
+- **One pending invitation:** a partial unique index on the vehicle and the invited user, which only covers pending invitations, rejects a second one with 409. A declined or accepted invitation does not prevent inviting the same user again.
+- **Recipient only:** accepting and declining are restricted to the invited user. An invitation that does not exist, belongs to someone else or is no longer pending is reported as 404 with the same message, so its existence is not revealed.
+- **Answering is atomic:** the status changes from `pending` with a single conditional update, so two simultaneous requests cannot both answer the same invitation. The same applies to cancelling, which deletes the pending invitation.
+- **Accepting adds the user:** after the invitation is marked as accepted, the user is added to the vehicle with the atomic `$push` that already existed. If that fails (for example because the vehicle was deleted), the invitation goes back to `pending` and the error is propagated.
+- **Declining is final for that invitation,** and the owner can send a new one.
+- **Deleting a vehicle** also deletes all its invitations, whatever their status, after the vehicle and its events.
