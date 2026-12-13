@@ -64,3 +64,14 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 - The users modal sends an invitation instead of adding the user, shows a confirmation and stays open. It also shows the pending invitations of the vehicle to the owner, with a button to cancel each one. Backend errors are shown as readable text.
 - `VehicleAccessService`, which hid the vehicles with an invitation that was not accepted, was removed: the backend only returns the vehicles the user can access.
 - The mock mode and the automatic fallback to mock data are kept. The mock invitations are decoupled from the mock vehicles, and the mock service stores the invitations created from the modal.
+
+## Alternatives considered
+
+- **Keep the immediate sharing and notify the user afterwards:** it is the simplest, but the recipient still has no say. It was rejected because consent is the point of the change.
+- **Record the pending request in the vehicle document, as a user with a status:** it avoids a new collection, but the filter that decides who can access a vehicle matches `users.userId`, so every query that uses it would have to exclude the pending entries or the user would get access too early. It also makes listing the invitations of a recipient require a search across vehicles. It was rejected.
+- **Accept the invitation from a link sent by email:** it requires sending emails and managing tokens, which is outside the scope of the epic. It was rejected, and the notification bell is used instead.
+- **Invite emails that have no account yet:** it would require matching the invitation when the user registers. It was rejected, and an unknown email keeps answering 404, as the direct sharing did.
+- **Use database transactions to accept an invitation:** they would make the two writes atomic, but they need a replica set, which a local standalone MongoDB and the in-memory database of the end-to-end tests do not provide. Conditional updates plus a compensation (put the invitation back to `pending`) were chosen.
+- **Add a `cancelled` status instead of deleting the invitation:** it would keep a history, but it changes the status enum and the frontend model for a history that nobody uses. It was rejected.
+- **Keep the frontend filter by invitation status:** it was rejected because the backend already returns only the accessible vehicles, so the filter had nothing left to hide.
+- **Deliver the invitations in real time (WebSocket or server-sent events):** it is a larger change that is not needed to make sharing require consent. It was rejected for now.
