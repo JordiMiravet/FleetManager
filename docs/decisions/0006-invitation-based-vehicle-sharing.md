@@ -50,3 +50,10 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 - **Accepting adds the user:** after the invitation is marked as accepted, the user is added to the vehicle with the atomic `$push` that already existed. If that fails (for example because the vehicle was deleted), the invitation goes back to `pending` and the error is propagated.
 - **Declining is final for that invitation,** and the owner can send a new one.
 - **Deleting a vehicle** also deletes all its invitations, whatever their status, after the vehicle and its events.
+
+### Module boundaries
+
+- `InvitationsModule` owns the invitations and imports `VehicleAccessModule`. It never imports the vehicle module.
+- The atomic operation that adds a user to a vehicle moved to `VehicleAccessService.addUser`, so the invitations can grant access without depending on the vehicle module.
+- `VehicleModule` imports `InvitationsModule`, which exports `InvitationsService`, to delete the invitations of a deleted vehicle. The dependency goes only from vehicles to invitations, so there are no circular module dependencies.
+- `VehicleSharingService` only keeps removing users, and no longer depends on Firebase.
