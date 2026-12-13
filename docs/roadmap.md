@@ -25,6 +25,7 @@ Back to the [README](../README.md#roadmap).
 - **In Progress:** Work has started and is currently being actively developed.
 - **Planned:** Identified as a future improvement but implementation has not started yet.
 - **Ongoing:** Continuous activities that are maintained and improved throughout the project's development.
+- **Completed:** The planned work has been delivered. Only optional improvements remain.
 
 ## Planned and Ongoing Work
 
