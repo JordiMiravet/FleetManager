@@ -147,7 +147,7 @@ Branches     : 100%
 Functions    : 100%
 Lines        : 100%
 
-TOTAL: 430 SUCCESS (28 test suites)
+TOTAL: 498 SUCCESS (34 test suites)
 ```
 
 The branch coverage was reported as 88.36% before the unit tests were compiled without `isolatedModules`. The difference comes from that compiler setting and not from the tests, so the figures before and after are not comparable.
@@ -155,7 +155,7 @@ The branch coverage was reported as 88.36% before the unit tests were compiled w
 The end-to-end tests are not included in this coverage report. They are run separately:
 
 ```text
-TOTAL: 104 SUCCESS, 1 TODO (4 test suites)
+TOTAL: 167 SUCCESS, 1 TODO (5 test suites)
 ```
 
 ## Related Documentation
