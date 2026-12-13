@@ -31,11 +31,21 @@ Back to the [README](../README.md#roadmap).
 
 ### Notification & Invitation System
 
-**Status:** In Progress
+**Status:** Completed
 
-- Complete the integration of the invitation and notification system with the backend API.
-- Ensure invitation statuses and notification data are managed and synchronized through the backend.
-- Maintain consistency between the frontend interfaces and backend data.
+Vehicles are shared through invitations, as recorded in [ADR 0006](decisions/0006-invitation-based-vehicle-sharing.md):
+
+- The owner invites a user by email, and the user gets access only when they accept the invitation.
+- The notification bell loads the pending invitations from the backend, and the user accepts or declines them.
+- The owner can see and cancel the pending invitations of a vehicle.
+- The direct sharing route was removed, and deleting a vehicle deletes its invitations.
+
+Possible future improvements, not scheduled yet:
+
+- Deliver the invitations in real time, so the bell and the vehicle users window refresh without reloading.
+- Add an expiration date to the pending invitations.
+- Notify the recipient by email.
+- Define how long accepted and declined invitations are kept.
 
 ### Internationalization (i18n)
 
