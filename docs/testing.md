@@ -94,7 +94,8 @@ The tests are organized by resource:
 | --- | --- |
 | `test/app.e2e-spec.ts` | Health check (`/check-db`) and unknown routes |
 | `test/auth.e2e-spec.ts` | `POST /auth/verify` and the 401 response of every protected route |
-| `test/vehicles.e2e-spec.ts` | Vehicle CRUD, owner versus shared-user permissions, sharing and removing users, validation |
+| `test/vehicles.e2e-spec.ts` | Vehicle CRUD, owner versus shared-user permissions, removing users, the removed direct sharing route, validation |
+| `test/invitations.e2e-spec.ts` | Sending, listing, accepting, declining and cancelling invitations, access granted only on acceptance, cleanup when a vehicle is deleted |
 | `test/events.e2e-spec.ts` | Event CRUD, access through shared vehicles, time-range validation, overlap rules |
 
 Shared helpers live in `test/support/`. The e2e tests run serially (`maxWorkers: 1`) and use their own TypeScript configuration (`test/tsconfig.e2e.json`).
@@ -110,7 +111,7 @@ The backend unit tests share the same structure, so they are easy to read and ex
 - Shared mocks, the HTTP error assertion and the data builders live in `src/common/testing/`. They are excluded from the coverage and from the production build.
 - Controller specs also check the route, the HTTP method and the guard of every endpoint, so the contract of the API is covered.
 - Module specs check the metadata declared by each module.
-- Specs whose code imports `@nestjs/config` mock it, because it is published as an ES module that Jest cannot load in this CommonJS setup.
+- Specs whose code imports `@nestjs/config`, directly or through `FirebaseService` or `InvitationsService`, mock it, because it is published as an ES module that Jest cannot load in this CommonJS setup.
 - The unit tests are compiled with `tsconfig.spec.json`, where `isolatedModules` is disabled. With it enabled, TypeScript generates a branch that can never run for every decorated constructor parameter, and the coverage reports it as uncovered code. The reasons and the alternatives are recorded in [ADR 0005](decisions/0005-backend-unit-test-compilation-and-coverage.md).
 
 ## Coverage
