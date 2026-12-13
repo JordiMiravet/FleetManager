@@ -26,3 +26,16 @@ Sharing a vehicle is done with invitations. The owner sends an invitation by ema
 An invitation is a document with the vehicle id and name, the owner id and email, the id and email of the invited user, a status (`pending`, `accepted` or `declined`) and dates. The invited user is identified by their Firebase uid, found by email when the invitation is created, so only users with an account can be invited (404 otherwise).
 
 The vehicle name and the owner email are stored in the invitation, so the recipient can see them without having access to the vehicle.
+
+### Routes
+
+| Route | Who | Purpose |
+| --- | --- | --- |
+| `POST /vehicles/:id/invitations` | Owner | Create a pending invitation |
+| `GET /vehicles/:id/invitations` | Owner | List the pending invitations of the vehicle |
+| `DELETE /vehicles/:id/invitations/:invitationId` | Owner | Cancel a pending invitation |
+| `GET /invitations` | Any user | List the pending invitations of the current user |
+| `POST /invitations/:id/accept` | Invited user | Accept the invitation and get access |
+| `POST /invitations/:id/decline` | Invited user | Decline the invitation |
+
+`POST /vehicles/:id/users` is removed and now answers 404. `DELETE /vehicles/:id/users/:userId` is unchanged: the owner can remove a user and a shared user can leave the vehicle.
