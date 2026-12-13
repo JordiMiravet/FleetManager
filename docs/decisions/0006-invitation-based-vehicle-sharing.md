@@ -88,3 +88,13 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 - If deleting the events or the invitations fails after the vehicle was deleted, they are left without a vehicle. Pending invitations in that state can still be listed by their recipient, but accepting them answers 404.
 - The notification bell loads the invitations when the user logs in, and the list of pending invitations of a vehicle is loaded when the owner opens the modal. A new invitation is seen after reloading, and the user list of the modal shows a user who accepted only after the vehicle list is loaded again.
 - Invitations do not expire.
+
+### Follow-ups
+
+- Deliver the invitations in real time (polling, server-sent events or WebSockets) so the bell and the modal refresh by themselves.
+- Add an expiration date to the pending invitations.
+- Notify the recipient by email.
+- Decide how long accepted and declined invitations are kept, and clean up the old ones.
+- Use transactions for accepting an invitation and for the deletion of a vehicle with its events and invitations, if the database is moved to a replica set.
+
+Future changes to how vehicles are shared should be made on the server first, keeping the frontend aligned with them, and covered by unit and end-to-end tests.
