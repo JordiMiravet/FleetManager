@@ -10,11 +10,13 @@ Back to the [README](../README.md#usage).
 4. Manage your vehicles from the vehicle management panel:
    - Create, edit, and delete vehicles.
    - Search and sort vehicles using the table controls.
-   - Share vehicles with other users and manage access permissions.
+   - Share a vehicle with the "Share Vehicle" button. Type the email of a user who already has an account and send the invitation. The user does not get access until they accept it.
+   - Review the invitations you sent in the same window: the pending ones are listed with their date, and you can cancel any of them.
+   - Remove a user from a vehicle at any time. A user with access can also remove themselves.
 5. Manage invitations and notifications:
-   - View notifications through the notification interface.
-   - View vehicle access invitations and check their statuses.
-   - Accept or reject invitations when applicable.
+   - The notification bell shows how many invitations you have pending. The list is loaded when you sign in, so reload the page to see an invitation sent after that.
+   - Accept an invitation to add the vehicle to your garage, or decline it to dismiss it. A declined invitation cannot be accepted afterwards, but the owner can send a new one.
+   - If the owner cancels an invitation before you answer it, it disappears from the list.
 6. View and manage vehicles on the interactive map (Map):
    - All registered vehicles are displayed by default.
    - Filter vehicles to display a specific vehicle on the map.
