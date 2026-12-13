@@ -20,3 +20,9 @@ The goal was to make sharing require the consent of the recipient, and to connec
 ## Decision
 
 Sharing a vehicle is done with invitations. The owner sends an invitation by email, the recipient accepts or declines it from the notification bell, and the user is added to the vehicle only when the invitation is accepted. The change was made in independent tasks (#661 to #668), each with its own pull request, adding the new behavior first and removing the old one last, so the application worked after every merge.
+
+### Invitations
+
+An invitation is a document with the vehicle id and name, the owner id and email, the id and email of the invited user, a status (`pending`, `accepted` or `declined`) and dates. The invited user is identified by their Firebase uid, found by email when the invitation is created, so only users with an account can be invited (404 otherwise).
+
+The vehicle name and the owner email are stored in the invitation, so the recipient can see them without having access to the vehicle.
