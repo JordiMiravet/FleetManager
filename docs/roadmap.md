@@ -94,6 +94,7 @@ The first improvement phase of the backend is completed:
 - Request validation completed for vehicles and events, and invalid ids rejected.
 - Consistent error handling, with a global exception filter and proper status codes.
 - Backend unit and end-to-end tests covering the authorization and validation rules.
+- Invitation-based vehicle sharing, with a dedicated module and the invitations cleaned up when a vehicle is deleted.
 
 Pending improvements:
 
