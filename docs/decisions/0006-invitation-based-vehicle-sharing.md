@@ -16,3 +16,7 @@ This had two problems:
 - The frontend already had the interface of an invitation system (notification bell, invitation cards and statuses), but it worked only on a static list of mock invitations that was never loaded or cleared, and no backend supported it. The epic of ADR 0004 left the invitations backend out on purpose.
 
 The goal was to make sharing require the consent of the recipient, and to connect the existing interface to the backend.
+
+## Decision
+
+Sharing a vehicle is done with invitations. The owner sends an invitation by email, the recipient accepts or declines it from the notification bell, and the user is added to the vehicle only when the invitation is accepted. The change was made in independent tasks (#661 to #668), each with its own pull request, adding the new behavior first and removing the old one last, so the application worked after every merge.
