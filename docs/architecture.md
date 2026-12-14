@@ -53,6 +53,7 @@ flowchart TD
     BA --> AUTH["Auth"]
     BA --> VEH["Vehicle"]
     BA --> EVT["Events"]
+    BA --> INV["Invitations"]
 ```
 
 The architectural decisions behind Fleet Manager are documented as Architecture Decision Records (ADRs). The [ADR index](decisions/index.md) provides a centralized overview of all documented decisions, including their status and date.
@@ -92,7 +93,7 @@ Examples include:
 
 - Global layout components such as the header, navigation, account drawer, notification interface and the layout messages (i18n) service.
 - Route guards for authentication and guest access.
-- Cross-cutting services such as authorization, data source management, geolocation, theme management and vehicle access.
+- Cross-cutting services such as authorization, data source management, geolocation and theme management.
 
 ### Features
 
@@ -111,7 +112,7 @@ For example:
 
 - `auth` manages authentication and registration.
 - `vehicle` contains vehicle management functionality.
-- `invitations` manages vehicle access invitations and their statuses.
+- `invitations` shows the pending invitations of the logged user in the notification bell and lets them accept or decline each one.
 - `map` provides the interactive map experience.
 - `calendar` manages vehicle usage scheduling.
 - `graphics` contains the statistics dashboard.
@@ -194,7 +195,8 @@ The following tree shows the main modules and configuration files of the NestJS 
 backend/
 ├─ src/
 │  ├─ auth/                    # Authentication
-│  │  ├─ firebase/             # Firebase Admin service and module
+│  │  ├─ firebase/             # Firebase Admin service, module and error helpers
+│  │  │  ├─ firebase-errors.ts
 │  │  │  ├─ firebase.module.ts
 │  │  │  └─ firebase.service.ts
 │  │  ├─ auth.controller.ts
@@ -215,11 +217,19 @@ backend/
 │  │  ├─ events.controller.ts
 │  │  ├─ events.module.ts
 │  │  └─ events.service.ts
+│  ├─ invitations/             # Invitation-based vehicle sharing
+│  │  ├─ dtos/                 # Create invitation DTO
+│  │  ├─ enums/                # Invitation status
+│  │  ├─ schemas/              # MongoDB schema (unique index on pending invitations)
+│  │  ├─ invitations.controller.ts          # Routes of the invited user (/invitations)
+│  │  ├─ invitations.module.ts
+│  │  ├─ invitations.service.ts
+│  │  └─ vehicle-invitations.controller.ts  # Routes of the owner (/vehicles/:id/invitations)
 │  ├─ vehicle/                 # Vehicle management
 │  │  ├─ access/               # Shared logic that decides which vehicles a user can access
 │  │  │  ├─ vehicle-access.module.ts
 │  │  │  └─ vehicle-access.service.ts
-│  │  ├─ dtos/                 # Create, update, location and share DTOs
+│  │  ├─ dtos/                 # Create, update and location DTOs
 │  │  ├─ schemas/              # MongoDB schema
 │  │  ├─ vehicle-sharing.service.ts
 │  │  ├─ vehicle.controller.ts
@@ -235,6 +245,7 @@ backend/
 │  ├─ app.e2e-spec.ts
 │  ├─ auth.e2e-spec.ts
 │  ├─ events.e2e-spec.ts
+│  ├─ invitations.e2e-spec.ts
 │  ├─ vehicles.e2e-spec.ts
 │  ├─ jest-e2e.json
 │  └─ tsconfig.e2e.json
@@ -249,30 +260,33 @@ backend/
 
 Unit tests (`*.spec.ts`) are located next to the code they test, and the end-to-end tests live in `test/` (see the [Testing Guide](testing.md)). The tree omits the specs and some configuration files for brevity.
 
-The backend follows NestJS's modular architecture, with separate modules for authentication, vehicles and events. Each module groups the components required for its functionality, such as controllers, services, DTOs and schemas. Controllers only delegate to services.
+The backend follows NestJS's modular architecture, with separate modules for authentication, vehicles, events and invitations. Each module groups the components required for its functionality, such as controllers, services, DTOs and schemas. Controllers only delegate to services.
 
 **Module boundaries**
 
 - `FirebaseModule` is global. It initializes Firebase Admin from the validated configuration and exposes token verification and user lookup by email.
 - `VehicleAccessModule` owns the rule that decides which vehicles a user can access (the owner and the users the vehicle is shared with). The vehicle and events services both use it, so the rule exists in a single place.
-- `VehicleModule` depends on `EventsModule` to delete the events of a deleted vehicle. The dependency goes only from vehicles to events, so there are no circular module dependencies.
-- `VehicleSharingService` handles sharing and unsharing a vehicle, keeping that logic out of the controller.
+- `VehicleAccessService` also owns the atomic operation that adds a user to a vehicle, so the invitations can grant access without depending on the vehicle module.
+- `InvitationsModule` owns the invitations and imports only `VehicleAccessModule`. It exports `InvitationsService`.
+- `VehicleModule` depends on `EventsModule` and `InvitationsModule` to delete the events and the invitations of a deleted vehicle. The dependencies go only from vehicles to events and invitations, so there are no circular module dependencies.
+- `VehicleSharingService` handles removing a user from a vehicle, keeping that logic out of the controller.
 
 **Request pipeline**
 
 1. The configuration is validated when the application starts. A missing or invalid environment variable stops the startup with an explicit message.
-2. `FirebaseAuthGuard` verifies the Bearer token of every request to the vehicle and events routes.
+2. `FirebaseAuthGuard` verifies the Bearer token of every request to the vehicle, invitation and events routes.
 3. The global `ValidationPipe` validates and cleans the request bodies, and `ParseMongoIdPipe` rejects invalid ids in the route parameters.
 4. Controllers delegate to services, which apply the authorization rules.
 5. A global exception filter keeps the response of HTTP exceptions, maps database errors to proper status codes (409 and 400) and hides the details of unexpected errors.
 
 **Authorization rules**
 
-- The owner of a vehicle can edit all its fields, share it and delete it.
+- The owner of a vehicle can edit all its fields, invite users, see and cancel the pending invitations, remove users and delete it.
 - Users the vehicle is shared with can see it, update only its location and remove themselves.
+- A user is added to a vehicle only when they accept an invitation. Only the invited user can accept or decline it, and anyone else receives 404.
 - Every user with access to a vehicle can create, edit and delete its events. Users without access receive 404.
 
-The decisions behind these rules and the module boundaries are recorded in [ADR 0004](decisions/0004-backend-authorization-and-module-boundaries.md).
+The decisions behind these rules and the module boundaries are recorded in [ADR 0004](decisions/0004-backend-authorization-and-module-boundaries.md), and the invitation-based sharing is recorded in [ADR 0006](decisions/0006-invitation-based-vehicle-sharing.md).
 
 The `dist/` directory contains generated build output and is not part of the source structure. The `.env` file contains local environment variables and is excluded from version control, while `.env.example` documents the required environment variables without exposing real credentials.
 
