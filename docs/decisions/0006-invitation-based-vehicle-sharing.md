@@ -62,7 +62,7 @@ The vehicle name and the owner email are stored in the invitation, so the recipi
 
 - `InvitationService` loads the pending invitations from `GET /invitations` when the user logs in, clears them when the user logs out, answers them through the API and reloads the vehicles after accepting. If the backend answers 404 to an answer (for example because the owner cancelled the invitation), the invitation is removed from the bell.
 - The users modal sends an invitation instead of adding the user, shows a confirmation and stays open. It also shows the pending invitations of the vehicle to the owner, with a button to cancel each one. Backend errors are shown as readable text.
-- `VehicleAccessService`, which hid the vehicles with an invitation that was not accepted, was removed: the backend only returns the vehicles the user can access.
+- The frontend `VehicleAccessService`, which hid the vehicles with an invitation that was not accepted, was removed: the backend only returns the vehicles the user can access.
 - The mock mode and the automatic fallback to mock data are kept. The mock invitations are decoupled from the mock vehicles, and the mock service stores the invitations created from the modal.
 
 ## Alternatives considered
