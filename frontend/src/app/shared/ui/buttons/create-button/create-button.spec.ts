@@ -71,4 +71,33 @@ describe('CreateButtonComponent', () => {
 
   });
 
+  describe('Output: create', () => {
+
+    it('should emit create when onClick is called', () => {
+      const emitSpy = spyOn(component.create, 'emit');
+
+      component.onClick();
+
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit create when button is clicked', () => {
+      const emitSpy = spyOn(component.create, 'emit');
+
+      getButton().click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit create once per click', () => {
+      const emitSpy = spyOn(component.create, 'emit');
+
+      getButton().click();
+      getButton().click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(2);
+    });
+
+  });
+
 });
