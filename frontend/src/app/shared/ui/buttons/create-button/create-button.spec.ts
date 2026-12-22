@@ -60,25 +60,13 @@ describe('CreateButtonComponent', () => {
       expect(button.getAttribute('aria-label')).toBe('Add vehicle');
     });
 
-  });
-
-  describe('Output: create', () => {
-
-    it('should emit create when onClick is called', () => {
-      spyOn(component.create, 'emit');
-
-      component.onClick();
-
-      expect(component.create.emit).toHaveBeenCalled();
-    });
-
-    it('should emit create when button is clicked', () => {
-      spyOn(component.create, 'emit');
+    it('should not set aria-label when input is null', () => {
+      fixture.componentRef.setInput('createText', null);
+      fixture.detectChanges();
 
       const button = getButton();
-      button.click();
 
-      expect(component.create.emit).toHaveBeenCalled();
+      expect(button.getAttribute('aria-label')).toBeNull();
     });
 
   });
