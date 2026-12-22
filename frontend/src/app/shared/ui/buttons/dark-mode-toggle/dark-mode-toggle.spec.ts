@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal, WritableSignal } from '@angular/core';
 
 import { DarkModeToggleComponent } from './dark-mode-toggle';
 import { ThemeService } from '../../../../core/services/theme/theme-service';
@@ -6,19 +7,21 @@ import { ThemeService } from '../../../../core/services/theme/theme-service';
 describe('DarkModeToggleComponent', () => {
   let component: DarkModeToggleComponent;
   let fixture: ComponentFixture<DarkModeToggleComponent>;
-  let mockThemeService: jasmine.SpyObj<ThemeService>;
+  let mockThemeService: { isDark: WritableSignal<boolean>; toggle: jasmine.Spy };
 
   const getToggle = (): HTMLButtonElement => fixture.nativeElement.querySelector('.toggle');
   const getIcon = (): HTMLElement => fixture.nativeElement.querySelector('i');
 
-  const setDarkMode = (isDark: boolean) => {
-    mockThemeService.isDark.and.returnValue(isDark);
+  const setDarkMode = (isDark: boolean): void => {
+    mockThemeService.isDark.set(isDark);
     fixture.detectChanges();
   };
 
   beforeEach(async () => {
-    mockThemeService = jasmine.createSpyObj('ThemeService', ['toggle', 'isDark']);
-    mockThemeService.isDark.and.returnValue(false);
+    mockThemeService = {
+      isDark: signal(false),
+      toggle: jasmine.createSpy('toggle')
+    };
 
     await TestBed.configureTestingModule({
       imports: [DarkModeToggleComponent],
@@ -77,14 +80,14 @@ describe('DarkModeToggleComponent', () => {
       setDarkMode(true);
       const toggle = getToggle();
 
-      expect(toggle.getAttribute('aria-label')).toBe('Disable dark mode');
+      expect(toggle.getAttribute('aria-label')).toBe(component.messages.aria.disable);
     });
 
     it('should set correct aria-label when dark mode is disabled', () => {
       setDarkMode(false);
       const toggle = getToggle();
 
-      expect(toggle.getAttribute('aria-label')).toBe('Enable dark mode');
+      expect(toggle.getAttribute('aria-label')).toBe(component.messages.aria.enable);
     });
 
     it('should render moon icon when dark mode is active', () => {
@@ -92,6 +95,7 @@ describe('DarkModeToggleComponent', () => {
       const icon = getIcon();
 
       expect(icon.classList.contains('pi-moon')).toBeTrue();
+      expect(icon.classList.contains('pi-sun')).toBeFalse();
     });
 
     it('should render sun icon when dark mode is inactive', () => {
@@ -99,32 +103,24 @@ describe('DarkModeToggleComponent', () => {
       const icon = getIcon();
 
       expect(icon.classList.contains('pi-sun')).toBeTrue();
+      expect(icon.classList.contains('pi-moon')).toBeFalse();
     });
 
   });
 
   describe('User interaction', () => {
 
-    it('should call toggle() when clicked', () => {
-      spyOn(component, 'toggle');
-
-      const toggle = getToggle();
-      toggle.click();
-
-      expect(component.toggle).toHaveBeenCalled();
-    });
-
     it('should call theme.toggle() when toggle() is executed', () => {
       component.toggle();
 
-      expect(mockThemeService.toggle).toHaveBeenCalled();
+      expect(mockThemeService.toggle).toHaveBeenCalledTimes(1);
     });
 
     it('should call theme.toggle() when clicking the toggle', () => {
       const toggle = getToggle();
       toggle.click();
 
-      expect(mockThemeService.toggle).toHaveBeenCalled();
+      expect(mockThemeService.toggle).toHaveBeenCalledTimes(1);
     });
 
   });
