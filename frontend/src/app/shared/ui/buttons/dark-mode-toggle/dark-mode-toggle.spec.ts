@@ -148,6 +148,14 @@ describe('DarkModeToggleComponent', () => {
       expect(mockThemeService.toggle).toHaveBeenCalledTimes(1);
     });
 
+    it('should call theme.toggle() once per click', () => {
+      const toggle = getToggle();
+      toggle.click();
+      toggle.click();
+
+      expect(mockThemeService.toggle).toHaveBeenCalledTimes(2);
+    });
+
   });
 
   describe('Accessibility', () => {
