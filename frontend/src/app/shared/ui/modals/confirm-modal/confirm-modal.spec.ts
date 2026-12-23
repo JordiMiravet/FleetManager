@@ -138,6 +138,24 @@ describe('ConfirmModalComponent', () => {
       expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
+    it('should NOT emit confirm event when Cancel button is clicked', () => {
+      const spyConfirm = spyOn(component.confirm, 'emit');
+
+      const cancelButton = getCancelButton();
+      cancelButton.click();
+
+      expect(spyConfirm).not.toHaveBeenCalled();
+    });
+
+    it('should NOT emit cancel event when clicking inside modal form', () => {
+      const spyCancel = spyOn(component.cancel, 'emit');
+
+      const modalForm = getForm();
+      modalForm.click();
+
+      expect(spyCancel).not.toHaveBeenCalled();
+    });
+
   });
 
   describe('Accessibility attributes', () => {
