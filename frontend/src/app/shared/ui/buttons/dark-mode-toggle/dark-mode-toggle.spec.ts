@@ -122,6 +122,19 @@ describe('DarkModeToggleComponent', () => {
 
   describe('User interaction', () => {
 
+    it('should call toggle() when clicked', () => {
+      spyOn(component, 'toggle');
+
+      const toggle = getToggle();
+      toggle.click();
+
+      expect(component.toggle).toHaveBeenCalled();
+    });
+
+    it('should not call theme.toggle() before any interaction', () => {
+      expect(mockThemeService.toggle).not.toHaveBeenCalled();
+    });
+
     it('should call theme.toggle() when toggle() is executed', () => {
       component.toggle();
 
