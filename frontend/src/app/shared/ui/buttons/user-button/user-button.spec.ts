@@ -52,7 +52,7 @@ describe('UserButtonComponent', () => {
 
       component.onClick();
 
-      expect(emitSpy).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should emit user when button is clicked', () => {
@@ -61,7 +61,17 @@ describe('UserButtonComponent', () => {
       const button = getButton();
       button.click();
 
-      expect(emitSpy).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit user once per click', () => {
+      const emitSpy = spyOn(component.user, 'emit');
+
+      const button = getButton();
+      button.click();
+      button.click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(2);
     });
 
   });
