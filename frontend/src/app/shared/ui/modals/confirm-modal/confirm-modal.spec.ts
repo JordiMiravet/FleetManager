@@ -108,6 +108,15 @@ describe('ConfirmModalComponent', () => {
       expect(spyConfirm).toHaveBeenCalledTimes(1);
     });
 
+    it('should NOT emit cancel event when Confirm button is clicked', () => {
+      const spyCancel = spyOn(component.cancel, 'emit');
+
+      const confirmButton = getConfirmButton();
+      confirmButton.click();
+
+      expect(spyCancel).not.toHaveBeenCalled();
+    });
+
   });
 
   describe('Output: cancel', () => {
