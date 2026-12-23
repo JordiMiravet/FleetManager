@@ -23,6 +23,14 @@ describe('CreateButtonComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('Default inputs', () => {
+
+    it('should have a null createText by default', () => {
+      expect(component.createText()).toBeNull();
+    });
+
+  });
+
   describe('Template rendering', () => {
 
     it('should render a button element with correct attributes', () => {
@@ -84,7 +92,8 @@ describe('CreateButtonComponent', () => {
     it('should emit create when button is clicked', () => {
       const emitSpy = spyOn(component.create, 'emit');
 
-      getButton().click();
+      const button = getButton();
+      button.click();
 
       expect(emitSpy).toHaveBeenCalledTimes(1);
     });
@@ -92,8 +101,9 @@ describe('CreateButtonComponent', () => {
     it('should emit create once per click', () => {
       const emitSpy = spyOn(component.create, 'emit');
 
-      getButton().click();
-      getButton().click();
+      const button = getButton();
+      button.click();
+      button.click();
 
       expect(emitSpy).toHaveBeenCalledTimes(2);
     });
