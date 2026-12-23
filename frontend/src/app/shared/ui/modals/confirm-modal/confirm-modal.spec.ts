@@ -96,7 +96,7 @@ describe('ConfirmModalComponent', () => {
 
       component.onConfirm();
 
-      expect(spyConfirm).toHaveBeenCalled();
+      expect(spyConfirm).toHaveBeenCalledTimes(1);
     });
 
     it('should emit confirm event when Confirm button is clicked', () => {
@@ -105,7 +105,7 @@ describe('ConfirmModalComponent', () => {
       const confirmButton = getConfirmButton();
       confirmButton.click();
 
-      expect(spyConfirm).toHaveBeenCalled();
+      expect(spyConfirm).toHaveBeenCalledTimes(1);
     });
 
   });
@@ -117,7 +117,7 @@ describe('ConfirmModalComponent', () => {
 
       component.onCancel();
 
-      expect(spyCancel).toHaveBeenCalled();
+      expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
     it('should emit cancel event when clicking on modal background', () => {
@@ -126,7 +126,7 @@ describe('ConfirmModalComponent', () => {
       const modal = getModal();
       modal.click();
 
-      expect(spyCancel).toHaveBeenCalled();
+      expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
     it('should emit cancel event when Cancel button is clicked', () => {
@@ -135,7 +135,7 @@ describe('ConfirmModalComponent', () => {
       const cancelButton = getCancelButton();
       cancelButton.click();
 
-      expect(spyCancel).toHaveBeenCalled();
+      expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
   });
