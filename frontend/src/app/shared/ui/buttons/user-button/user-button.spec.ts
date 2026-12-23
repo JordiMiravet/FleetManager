@@ -34,6 +34,12 @@ describe('UserButtonComponent', () => {
       expect(button.classList.contains('user-button')).toBeTrue();
     });
 
+    it('should set aria-label from the messages', () => {
+      const button = getButton();
+
+      expect(button.getAttribute('aria-label')).toBe(component.messages.aria.manageUsers);
+    });
+
     it('should render user icon with correct classes', () => {
       const icon = getIcon();
 
