@@ -46,6 +46,13 @@ describe('DeleteButtonComponent', () => {
 
       expect(icon.classList).toContain('delete-button__icon');
     });
+
+    it('should hide the icon from assistive technologies', () => {
+      const icon = getIcon();
+
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
   });
 
   describe('Output: delete', () => {
