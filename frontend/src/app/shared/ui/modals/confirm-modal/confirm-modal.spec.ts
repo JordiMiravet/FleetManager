@@ -185,6 +185,15 @@ describe('ConfirmModalComponent', () => {
       expect(spyCancel).toHaveBeenCalled();
     });
 
+    it('should emit cancel event when Escape key is pressed', () => {
+      const spyCancel = spyOn(component.cancel, 'emit');
+
+      const modal = getModal();
+      modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(spyCancel).toHaveBeenCalledTimes(1);
+    });
+
   });
 
 });
