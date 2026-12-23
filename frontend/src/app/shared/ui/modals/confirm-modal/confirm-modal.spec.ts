@@ -51,6 +51,20 @@ describe('ConfirmModalComponent', () => {
       expect(message.textContent?.trim()).toBe(component.message());
     });
 
+    it('should render the confirm button text and aria-label', () => {
+      const confirmButton = getConfirmButton();
+
+      expect(confirmButton.textContent?.trim()).toBe(component.messages.buttons.confirm);
+      expect(confirmButton.getAttribute('aria-label')).toBe(component.messages.aria.confirmButton);
+    });
+
+    it('should render the cancel button text and aria-label', () => {
+      const cancelButton = getCancelButton();
+
+      expect(cancelButton.textContent?.trim()).toBe(component.messages.buttons.cancel);
+      expect(cancelButton.getAttribute('aria-label')).toBe(component.messages.aria.cancelButton);
+    });
+
     it('should call onConfirm when Confirm button is clicked', () => {
       const spyConfirm = spyOn(component, 'onConfirm');
 
