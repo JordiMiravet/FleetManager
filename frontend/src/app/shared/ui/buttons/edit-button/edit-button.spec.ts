@@ -42,6 +42,12 @@ describe('EditButtonComponent', () => {
       expect(icon.classList).toContain('edit-button__icon');
     });
 
+    it('should hide the icon from assistive technologies', () => {
+      const icon = getIcon();
+
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
   });
 
   describe('Output: edit', () => {
