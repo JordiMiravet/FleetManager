@@ -101,6 +101,23 @@ describe('DarkModeToggleComponent', () => {
       expect(icon.classList.contains('pi-sun')).toBeTrue();
     });
 
+    it('should hide the icon from assistive technologies', () => {
+      const icon = getIcon();
+
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should update when dark mode changes from enabled to disabled', () => {
+      setDarkMode(true);
+      setDarkMode(false);
+
+      const toggle = getToggle();
+
+      expect(toggle.classList.contains('toggle--active')).toBeFalse();
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      expect(getIcon().classList.contains('pi-sun')).toBeTrue();
+    });
+
   });
 
   describe('User interaction', () => {
