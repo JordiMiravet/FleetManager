@@ -69,6 +69,16 @@ describe('EditButtonComponent', () => {
       expect(emitSpy).toHaveBeenCalledTimes(1);
     });
 
+    it('should emit edit once per click', () => {
+      const emitSpy = spyOn(component.edit, 'emit');
+
+      const button = getButton();
+      button.click();
+      button.click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(2);
+    });
+
   });
 
 });
