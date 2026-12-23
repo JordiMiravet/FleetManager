@@ -51,6 +51,20 @@ describe('ConfirmModalComponent', () => {
       expect(message.textContent?.trim()).toBe(component.message());
     });
 
+    it('should render the confirm button text and aria-label', () => {
+      const confirmButton = getConfirmButton();
+
+      expect(confirmButton.textContent?.trim()).toBe(component.messages.buttons.confirm);
+      expect(confirmButton.getAttribute('aria-label')).toBe(component.messages.aria.confirmButton);
+    });
+
+    it('should render the cancel button text and aria-label', () => {
+      const cancelButton = getCancelButton();
+
+      expect(cancelButton.textContent?.trim()).toBe(component.messages.buttons.cancel);
+      expect(cancelButton.getAttribute('aria-label')).toBe(component.messages.aria.cancelButton);
+    });
+
     it('should call onConfirm when Confirm button is clicked', () => {
       const spyConfirm = spyOn(component, 'onConfirm');
 
@@ -96,7 +110,7 @@ describe('ConfirmModalComponent', () => {
 
       component.onConfirm();
 
-      expect(spyConfirm).toHaveBeenCalled();
+      expect(spyConfirm).toHaveBeenCalledTimes(1);
     });
 
     it('should emit confirm event when Confirm button is clicked', () => {
@@ -105,7 +119,16 @@ describe('ConfirmModalComponent', () => {
       const confirmButton = getConfirmButton();
       confirmButton.click();
 
-      expect(spyConfirm).toHaveBeenCalled();
+      expect(spyConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT emit cancel event when Confirm button is clicked', () => {
+      const spyCancel = spyOn(component.cancel, 'emit');
+
+      const confirmButton = getConfirmButton();
+      confirmButton.click();
+
+      expect(spyCancel).not.toHaveBeenCalled();
     });
 
   });
@@ -117,7 +140,7 @@ describe('ConfirmModalComponent', () => {
 
       component.onCancel();
 
-      expect(spyCancel).toHaveBeenCalled();
+      expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
     it('should emit cancel event when clicking on modal background', () => {
@@ -126,7 +149,7 @@ describe('ConfirmModalComponent', () => {
       const modal = getModal();
       modal.click();
 
-      expect(spyCancel).toHaveBeenCalled();
+      expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
     it('should emit cancel event when Cancel button is clicked', () => {
@@ -135,7 +158,25 @@ describe('ConfirmModalComponent', () => {
       const cancelButton = getCancelButton();
       cancelButton.click();
 
-      expect(spyCancel).toHaveBeenCalled();
+      expect(spyCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT emit confirm event when Cancel button is clicked', () => {
+      const spyConfirm = spyOn(component.confirm, 'emit');
+
+      const cancelButton = getCancelButton();
+      cancelButton.click();
+
+      expect(spyConfirm).not.toHaveBeenCalled();
+    });
+
+    it('should NOT emit cancel event when clicking inside modal form', () => {
+      const spyCancel = spyOn(component.cancel, 'emit');
+
+      const modalForm = getForm();
+      modalForm.click();
+
+      expect(spyCancel).not.toHaveBeenCalled();
     });
 
   });
@@ -183,6 +224,15 @@ describe('ConfirmModalComponent', () => {
       modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
       expect(spyCancel).toHaveBeenCalled();
+    });
+
+    it('should emit cancel event when Escape key is pressed', () => {
+      const spyCancel = spyOn(component.cancel, 'emit');
+
+      const modal = getModal();
+      modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(spyCancel).toHaveBeenCalledTimes(1);
     });
 
   });

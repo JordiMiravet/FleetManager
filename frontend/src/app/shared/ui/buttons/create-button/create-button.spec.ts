@@ -23,6 +23,14 @@ describe('CreateButtonComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('Default inputs', () => {
+
+    it('should have a null createText by default', () => {
+      expect(component.createText()).toBeNull();
+    });
+
+  });
+
   describe('Template rendering', () => {
 
     it('should render a button element with correct attributes', () => {
@@ -60,25 +68,44 @@ describe('CreateButtonComponent', () => {
       expect(button.getAttribute('aria-label')).toBe('Add vehicle');
     });
 
+    it('should not set aria-label when input is null', () => {
+      fixture.componentRef.setInput('createText', null);
+      fixture.detectChanges();
+
+      const button = getButton();
+
+      expect(button.getAttribute('aria-label')).toBeNull();
+    });
+
   });
 
   describe('Output: create', () => {
 
     it('should emit create when onClick is called', () => {
-      spyOn(component.create, 'emit');
+      const emitSpy = spyOn(component.create, 'emit');
 
       component.onClick();
 
-      expect(component.create.emit).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should emit create when button is clicked', () => {
-      spyOn(component.create, 'emit');
+      const emitSpy = spyOn(component.create, 'emit');
 
       const button = getButton();
       button.click();
 
-      expect(component.create.emit).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit create once per click', () => {
+      const emitSpy = spyOn(component.create, 'emit');
+
+      const button = getButton();
+      button.click();
+      button.click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(2);
     });
 
   });

@@ -34,6 +34,12 @@ describe('UserButtonComponent', () => {
       expect(button.classList.contains('user-button')).toBeTrue();
     });
 
+    it('should set aria-label from the messages', () => {
+      const button = getButton();
+
+      expect(button.getAttribute('aria-label')).toBe(component.messages.aria.manageUsers);
+    });
+
     it('should render user icon with correct classes', () => {
       const icon = getIcon();
 
@@ -52,7 +58,7 @@ describe('UserButtonComponent', () => {
 
       component.onClick();
 
-      expect(emitSpy).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should emit user when button is clicked', () => {
@@ -61,7 +67,17 @@ describe('UserButtonComponent', () => {
       const button = getButton();
       button.click();
 
-      expect(emitSpy).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit user once per click', () => {
+      const emitSpy = spyOn(component.user, 'emit');
+
+      const button = getButton();
+      button.click();
+      button.click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(2);
     });
 
   });

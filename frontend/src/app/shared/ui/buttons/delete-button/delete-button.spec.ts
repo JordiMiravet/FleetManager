@@ -46,6 +46,13 @@ describe('DeleteButtonComponent', () => {
 
       expect(icon.classList).toContain('delete-button__icon');
     });
+
+    it('should hide the icon from assistive technologies', () => {
+      const icon = getIcon();
+
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
   });
 
   describe('Output: delete', () => {
@@ -65,6 +72,16 @@ describe('DeleteButtonComponent', () => {
       button.click();
 
       expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit delete once per click', () => {
+      const emitSpy = spyOn(component.delete, 'emit');
+
+      const button = getButton();
+      button.click();
+      button.click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(2);
     });
 
   });

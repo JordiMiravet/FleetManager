@@ -101,6 +101,23 @@ describe('DarkModeToggleComponent', () => {
       expect(icon.classList.contains('pi-sun')).toBeTrue();
     });
 
+    it('should hide the icon from assistive technologies', () => {
+      const icon = getIcon();
+
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should update when dark mode changes from enabled to disabled', () => {
+      setDarkMode(true);
+      setDarkMode(false);
+
+      const toggle = getToggle();
+
+      expect(toggle.classList.contains('toggle--active')).toBeFalse();
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      expect(getIcon().classList.contains('pi-sun')).toBeTrue();
+    });
+
   });
 
   describe('User interaction', () => {
@@ -114,17 +131,29 @@ describe('DarkModeToggleComponent', () => {
       expect(component.toggle).toHaveBeenCalled();
     });
 
+    it('should not call theme.toggle() before any interaction', () => {
+      expect(mockThemeService.toggle).not.toHaveBeenCalled();
+    });
+
     it('should call theme.toggle() when toggle() is executed', () => {
       component.toggle();
 
-      expect(mockThemeService.toggle).toHaveBeenCalled();
+      expect(mockThemeService.toggle).toHaveBeenCalledTimes(1);
     });
 
     it('should call theme.toggle() when clicking the toggle', () => {
       const toggle = getToggle();
       toggle.click();
 
-      expect(mockThemeService.toggle).toHaveBeenCalled();
+      expect(mockThemeService.toggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('should call theme.toggle() once per click', () => {
+      const toggle = getToggle();
+      toggle.click();
+      toggle.click();
+
+      expect(mockThemeService.toggle).toHaveBeenCalledTimes(2);
     });
 
   });
