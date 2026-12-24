@@ -1,14 +1,29 @@
 import { TestBed } from '@angular/core/testing';
 
 import { DataSourceService } from './data-source-service';
+import { DataSource } from './data-source.type';
 import { environment } from '../../../../environments/environment';
 
 describe('DataSourceService', () => {
   let service: DataSourceService;
 
-  beforeEach(() => {
+  const originalDataSource = environment.dataSource;
+
+  const createService = (dataSource: DataSource): DataSourceService => {
+    Object.assign(environment, { dataSource });
+
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
-    service = TestBed.inject(DataSourceService);
+
+    return TestBed.inject(DataSourceService);
+  };
+
+  beforeEach(() => {
+    service = createService('api');
+  });
+
+  afterEach(() => {
+    Object.assign(environment, { dataSource: originalDataSource });
   });
 
   it('should be created', () => {
@@ -18,7 +33,7 @@ describe('DataSourceService', () => {
   describe('current()', () => {
 
     it('should return the environment dataSource value', () => {
-      expect(service.current()).toBe(environment.dataSource);
+      expect(service.current()).toBe('api');
     });
 
   });
