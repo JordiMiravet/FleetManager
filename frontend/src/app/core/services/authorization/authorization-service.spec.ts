@@ -102,6 +102,25 @@ describe('AuthorizationService', () => {
       expect(service.canRemove(vehicle, 'another-user')).toBeFalse();
     });
 
+    it('should return true when the owner removes themselves', () => {
+      const uid = authMock.currentUser!.uid;
+      const vehicle = buildVehicle(uid);
+
+      expect(service.canRemove(vehicle, uid)).toBeTrue();
+    });
+
+    it('should return false when the vehicle has no owner and the user id does not match', () => {
+      const vehicle = buildVehicle();
+
+      expect(service.canRemove(vehicle, 'another-user')).toBeFalse();
+    });
+
+    it('should return false when vehicle is null and there is no authenticated user', () => {
+      authMock.currentUser = null;
+
+      expect(service.canRemove(null, 'another-user')).toBeFalse();
+    });
+
   });
 
 });
