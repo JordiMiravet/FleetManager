@@ -58,8 +58,30 @@ describe('GeolocationService', () => {
       expect(result).toEqual([40.4168, -3.7038]);
     });
 
+    it('should not request the IP location when GPS works', async () => {
+      mockGpsSuccess();
+      const fetchSpy = spyOn(window, 'fetch');
+
+      await service.getCurrentLocation();
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     it('should use IP location when GPS fails', async () => {
       mockGpsFailure();
+      const fetchSpy = mockIpResponse(JSON.stringify({
+        latitude: 41.3874,
+        longitude: 2.1686,
+      }));
+
+      const result = await service.getCurrentLocation();
+
+      expect(fetchSpy).toHaveBeenCalledWith('https://ipapi.co/json/');
+      expect(result).toEqual([41.3874, 2.1686]);
+    });
+
+    it('should use IP location when geolocation is not supported', async () => {
+      spyOnProperty(navigator, 'geolocation', 'get').and.returnValue(undefined as unknown as Geolocation);
       const fetchSpy = mockIpResponse(JSON.stringify({
         latitude: 41.3874,
         longitude: 2.1686,
