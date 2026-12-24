@@ -62,6 +62,12 @@ describe('DataSourceService', () => {
 
   describe('reportApiFailure', () => {
 
+    let warnSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      warnSpy = spyOn(console, 'warn');
+    });
+
     it('should set current to mock', () => {
       service.reportApiFailure();
 
@@ -80,6 +86,28 @@ describe('DataSourceService', () => {
       service.reportApiFailure();
 
       expect(service.current()).toBe('mock');
+    });
+
+    it('should warn about the fallback to mock data', () => {
+      service.reportApiFailure();
+
+      expect(warnSpy).toHaveBeenCalledOnceWith('[DataSourceService] Backend unavailable, falling back to mock data.');
+    });
+
+    it('should warn only once if called multiple times', () => {
+      service.reportApiFailure();
+      service.reportApiFailure();
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not warn nor change the source when it is already mock', () => {
+      service = createService('mock');
+
+      service.reportApiFailure();
+
+      expect(service.current()).toBe('mock');
+      expect(warnSpy).not.toHaveBeenCalled();
     });
 
   });
