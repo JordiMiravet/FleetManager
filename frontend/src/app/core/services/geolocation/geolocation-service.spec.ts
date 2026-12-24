@@ -102,6 +102,51 @@ describe('GeolocationService', () => {
       expect(result).toEqual(DEFAULT_COORDS);
     });
 
+    it('should return default coordinates when geolocation is not supported and IP fails', async () => {
+      spyOnProperty(navigator, 'geolocation', 'get').and.returnValue(undefined as unknown as Geolocation);
+      spyOn(window, 'fetch').and.rejectWith('IP error');
+
+      const result = await service.getCurrentLocation();
+
+      expect(result).toEqual(DEFAULT_COORDS);
+    });
+
+    it('should return default coordinates when the IP response is not ok', async () => {
+      mockGpsFailure();
+      mockIpResponse('error', { status: 500 });
+
+      const result = await service.getCurrentLocation();
+
+      expect(result).toEqual(DEFAULT_COORDS);
+    });
+
+    it('should return default coordinates when the IP response has no latitude', async () => {
+      mockGpsFailure();
+      mockIpResponse(JSON.stringify({ longitude: 2.1686 }));
+
+      const result = await service.getCurrentLocation();
+
+      expect(result).toEqual(DEFAULT_COORDS);
+    });
+
+    it('should return default coordinates when the IP response has no longitude', async () => {
+      mockGpsFailure();
+      mockIpResponse(JSON.stringify({ latitude: 41.3874 }));
+
+      const result = await service.getCurrentLocation();
+
+      expect(result).toEqual(DEFAULT_COORDS);
+    });
+
+    it('should return default coordinates when the IP response is not valid JSON', async () => {
+      mockGpsFailure();
+      mockIpResponse('not json');
+
+      const result = await service.getCurrentLocation();
+
+      expect(result).toEqual(DEFAULT_COORDS);
+    });
+
   });
 
 });
