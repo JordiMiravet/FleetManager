@@ -2,8 +2,33 @@ import { TestBed } from '@angular/core/testing';
 
 import { GeolocationService } from './geolocation-service';
 
+const DEFAULT_COORDS = [41.3851, 2.1734];
+
+const positionMock = {
+  coords: {
+    latitude: 40.4168,
+    longitude: -3.7038,
+  },
+} as GeolocationPosition;
+
+const positionErrorMock = {
+  code: 1,
+  message: 'Permission denied',
+} as GeolocationPositionError;
+
 describe('GeolocationService', () => {
   let service: GeolocationService;
+
+  const mockGpsSuccess = () =>
+    spyOn(navigator.geolocation, 'getCurrentPosition')
+      .and.callFake(success => success(positionMock));
+
+  const mockGpsFailure = () =>
+    spyOn(navigator.geolocation, 'getCurrentPosition')
+      .and.callFake((_success, error) => error?.(positionErrorMock));
+
+  const mockIpResponse = (body: BodyInit | null, init?: ResponseInit) =>
+    spyOn(window, 'fetch').and.resolveTo(new Response(body, init));
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
@@ -17,19 +42,7 @@ describe('GeolocationService', () => {
   describe('getCurrentLocation', () => {
 
     it('should resolve with latitude and longitude when GPS works', async () => {
-      const mockPosition = {
-        coords: {
-          latitude: 40.4168,
-          longitude: -3.7038,
-        },
-      };
-
-      const getCurrentPositionSpy = spyOn(
-        navigator.geolocation,
-        'getCurrentPosition'
-      ).and.callFake((success: any) => {
-        success(mockPosition);
-      });
+      const getCurrentPositionSpy = mockGpsSuccess();
 
       const result = await service.getCurrentLocation();
 
@@ -46,17 +59,11 @@ describe('GeolocationService', () => {
     });
 
     it('should use IP location when GPS fails', async () => {
-      spyOn(navigator.geolocation, 'getCurrentPosition')
-        .and.callFake((_: any, error: any) => {
-          error();
-        });
-
-      const fetchSpy = spyOn(window, 'fetch').and.resolveTo(
-        new Response(JSON.stringify({
-          latitude: 41.3874,
-          longitude: 2.1686,
-        }))
-      );
+      mockGpsFailure();
+      const fetchSpy = mockIpResponse(JSON.stringify({
+        latitude: 41.3874,
+        longitude: 2.1686,
+      }));
 
       const result = await service.getCurrentLocation();
 
@@ -65,17 +72,14 @@ describe('GeolocationService', () => {
     });
 
     it('should return default coordinates when GPS and IP fail', async () => {
-      spyOn(navigator.geolocation, 'getCurrentPosition')
-        .and.callFake((_: any, error: any) => {
-          error();
-        });
+      mockGpsFailure();
       spyOn(window, 'fetch').and.rejectWith('IP error');
 
       const result = await service.getCurrentLocation();
 
-      expect(result).toEqual([41.3851, 2.1734]);
+      expect(result).toEqual(DEFAULT_COORDS);
     });
 
   });
-  
+
 });
