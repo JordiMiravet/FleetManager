@@ -36,6 +36,12 @@ describe('DataSourceService', () => {
       expect(service.current()).toBe('api');
     });
 
+    it('should return mock when the environment dataSource is mock', () => {
+      service = createService('mock');
+
+      expect(service.current()).toBe('mock');
+    });
+
   });
 
   describe('data source type checks', () => {
