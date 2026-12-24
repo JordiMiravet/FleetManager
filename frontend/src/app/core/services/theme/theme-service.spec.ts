@@ -40,6 +40,23 @@ describe('ThemeService', () => {
       expect(service.isDark()).toBe(!initialValue);
     });
 
+    it('should switch from dark to light mode', () => {
+      service = createService('true');
+
+      service.toggle();
+
+      expect(service.isDark()).toBeFalse();
+    });
+
+    it('should switch back to dark mode when toggled twice', () => {
+      service = createService('true');
+
+      service.toggle();
+      service.toggle();
+
+      expect(service.isDark()).toBeTrue();
+    });
+
   });
 
   describe('initialization', () => {
