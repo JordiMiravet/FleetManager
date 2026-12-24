@@ -87,6 +87,13 @@ describe('ThemeService', () => {
 
   describe('dark mode effect', () => {
 
+    it('should persist the initial state and add the body class', () => {
+      TestBed.tick();
+
+      expect(localStorage.getItem('darkMode')).toBe('true');
+      expect(document.body.classList.contains('dark-mode')).toBeTrue();
+    });
+
     it('should persist dark mode state and update body class', () => {
       service.isDark.set(false);
       TestBed.tick();
@@ -99,6 +106,23 @@ describe('ThemeService', () => {
 
       expect(localStorage.getItem('darkMode')).toBe('true');
       expect(document.body.classList.contains('dark-mode')).toBeTrue();
+    });
+
+    it('should update the storage and the body class when toggling', () => {
+      TestBed.tick();
+
+      service.toggle();
+      TestBed.tick();
+
+      expect(localStorage.getItem('darkMode')).toBe('false');
+      expect(document.body.classList.contains('dark-mode')).toBeFalse();
+    });
+
+    it('should not leave the dark mode class when the stored value is false', () => {
+      service = createService('false');
+      TestBed.tick();
+
+      expect(document.body.classList.contains('dark-mode')).toBeFalse();
     });
 
   });
