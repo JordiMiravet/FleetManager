@@ -46,16 +46,16 @@ describe('DataSourceService', () => {
 
   describe('data source type checks', () => {
 
-    it('should report isMock() consistently with current()', () => {
-      expect(service.isMock()).toBe(service.current() === 'mock');
+    it('should report api as the active source when the environment is api', () => {
+      expect(service.isApi()).toBeTrue();
+      expect(service.isMock()).toBeFalse();
     });
 
-    it('should report isApi() consistently with current()', () => {
-      expect(service.isApi()).toBe(service.current() === 'api');
-    });
+    it('should report mock as the active source when the environment is mock', () => {
+      service = createService('mock');
 
-    it('should ensure isMock() and isApi() are mutually exclusive', () => {
-      expect(service.isMock()).not.toBe(service.isApi());
+      expect(service.isMock()).toBeTrue();
+      expect(service.isApi()).toBeFalse();
     });
 
   });
