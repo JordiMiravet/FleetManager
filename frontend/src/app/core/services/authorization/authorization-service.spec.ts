@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Auth } from '@angular/fire/auth';
 
 import { AuthorizationService } from './authorization-service';
+import { VehicleInterface } from '../../../features/vehicle/models/vehicle';
 
 describe('AuthorizationService', () => {
   let service: AuthorizationService;
@@ -12,6 +13,13 @@ describe('AuthorizationService', () => {
       getIdToken: () => Promise<string>;
     } | null;
   };
+
+  const buildVehicle = (userId?: string): VehicleInterface => ({
+    name: 'Ferrari',
+    model: 'F8',
+    plate: '12345XC',
+    userId,
+  });
 
   beforeEach(() => {
     authMock = {
@@ -37,17 +45,13 @@ describe('AuthorizationService', () => {
   describe('isOwner', () => {
 
     it('should return true when the current user owns the vehicle', () => {
-      const vehicle = {
-        userId: authMock.currentUser!.uid,
-      } as any;
+      const vehicle = buildVehicle(authMock.currentUser!.uid);
 
       expect(service.isOwner(vehicle)).toBeTrue();
     });
 
     it('should return false when the current user does not own the vehicle', () => {
-      const vehicle = {
-        userId: 'another-user',
-      } as any;
+      const vehicle = buildVehicle('another-user');
 
       expect(service.isOwner(vehicle)).toBeFalse();
     });
@@ -56,30 +60,32 @@ describe('AuthorizationService', () => {
       expect(service.isOwner(null)).toBeFalse();
     });
 
+    it('should return false when there is no authenticated user', () => {
+      authMock.currentUser = null;
+
+      const vehicle = buildVehicle('vehicle-owner');
+
+      expect(service.isOwner(vehicle)).toBeFalse();
+    });
+
   });
 
   describe('canRemove', () => {
 
     it('should return true when the current user owns the vehicle', () => {
-      const vehicle = {
-        userId: authMock.currentUser!.uid,
-      } as any;
+      const vehicle = buildVehicle(authMock.currentUser!.uid);
 
       expect(service.canRemove(vehicle, 'another-user')).toBeTrue();
     });
 
     it('should return true when the current user matches the provided user id', () => {
-      const vehicle = {
-        userId: 'vehicle-owner',
-      } as any;
+      const vehicle = buildVehicle('vehicle-owner');
 
       expect(service.canRemove(vehicle, authMock.currentUser!.uid)).toBeTrue();
     });
 
     it('should return false when the current user is not allowed to remove the vehicle', () => {
-      const vehicle = {
-        userId: 'vehicle-owner',
-      } as any;
+      const vehicle = buildVehicle('vehicle-owner');
 
       expect(service.canRemove(vehicle, 'another-user')).toBeFalse();
     });
@@ -91,11 +97,28 @@ describe('AuthorizationService', () => {
     it('should return false when there is no authenticated user', () => {
       authMock.currentUser = null;
 
-      const vehicle = {
-        userId: 'vehicle-owner',
-      } as any;
+      const vehicle = buildVehicle('vehicle-owner');
 
       expect(service.canRemove(vehicle, 'another-user')).toBeFalse();
+    });
+
+    it('should return true when the owner removes themselves', () => {
+      const uid = authMock.currentUser!.uid;
+      const vehicle = buildVehicle(uid);
+
+      expect(service.canRemove(vehicle, uid)).toBeTrue();
+    });
+
+    it('should return false when the vehicle has no owner and the user id does not match', () => {
+      const vehicle = buildVehicle();
+
+      expect(service.canRemove(vehicle, 'another-user')).toBeFalse();
+    });
+
+    it('should return false when vehicle is null and there is no authenticated user', () => {
+      authMock.currentUser = null;
+
+      expect(service.canRemove(null, 'another-user')).toBeFalse();
     });
 
   });
