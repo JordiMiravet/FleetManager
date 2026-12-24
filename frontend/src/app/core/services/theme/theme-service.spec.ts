@@ -5,12 +5,20 @@ import { ThemeService } from './theme-service';
 describe('ThemeService', () => {
   let service: ThemeService;
 
+  const createService = (storedValue?: string): ThemeService => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+
+    if (storedValue !== undefined) localStorage.setItem('darkMode', storedValue);
+
+    return TestBed.inject(ThemeService);
+  };
+
   beforeEach(() => {
     localStorage.clear();
     document.body.classList.remove('dark-mode');
 
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(ThemeService);
+    service = createService();
   });
 
   afterEach(() => {
@@ -37,12 +45,7 @@ describe('ThemeService', () => {
   describe('initialization', () => {
 
     it('should initialize dark mode from local storage', () => {
-      localStorage.setItem('darkMode', 'false');
-
-      TestBed.resetTestingModule();
-      TestBed.configureTestingModule({});
-
-      service = TestBed.inject(ThemeService);
+      service = createService('false');
 
       expect(service.isDark()).toBeFalse();
     });
@@ -51,17 +54,15 @@ describe('ThemeService', () => {
 
   describe('dark mode effect', () => {
 
-    it('should persist dark mode state and update body class', async () => {
+    it('should persist dark mode state and update body class', () => {
       service.isDark.set(false);
-
-      await new Promise(resolve => setTimeout(resolve));
+      TestBed.tick();
 
       expect(localStorage.getItem('darkMode')).toBe('false');
       expect(document.body.classList.contains('dark-mode')).toBeFalse();
 
       service.isDark.set(true);
-
-      await new Promise(resolve => setTimeout(resolve));
+      TestBed.tick();
 
       expect(localStorage.getItem('darkMode')).toBe('true');
       expect(document.body.classList.contains('dark-mode')).toBeTrue();
