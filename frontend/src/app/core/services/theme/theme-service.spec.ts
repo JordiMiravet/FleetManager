@@ -44,8 +44,24 @@ describe('ThemeService', () => {
 
   describe('initialization', () => {
 
+    it('should initialize dark mode as enabled when nothing is stored', () => {
+      expect(service.isDark()).toBeTrue();
+    });
+
     it('should initialize dark mode from local storage', () => {
       service = createService('false');
+
+      expect(service.isDark()).toBeFalse();
+    });
+
+    it('should initialize dark mode as enabled when local storage says true', () => {
+      service = createService('true');
+
+      expect(service.isDark()).toBeTrue();
+    });
+
+    it('should initialize dark mode as disabled when the stored value is not true', () => {
+      service = createService('invalid');
 
       expect(service.isDark()).toBeFalse();
     });
