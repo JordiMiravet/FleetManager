@@ -60,6 +60,14 @@ describe('AuthorizationService', () => {
       expect(service.isOwner(null)).toBeFalse();
     });
 
+    it('should return false when there is no authenticated user', () => {
+      authMock.currentUser = null;
+
+      const vehicle = buildVehicle('vehicle-owner');
+
+      expect(service.isOwner(vehicle)).toBeFalse();
+    });
+
   });
 
   describe('canRemove', () => {
