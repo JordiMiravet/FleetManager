@@ -92,6 +92,43 @@ describe('AccountDrawerComponent', () => {
       expect(button.textContent).toContain(component.drawerMsg.buttons.logout);
     });
 
+    it('should render the dialog as modal', () => {
+      const dialog = getDialog();
+
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+    });
+
+    it('should render the icon of each menu item', () => {
+      const items = getMenuItems();
+      const expectedIcons = ['pi-user', 'pi-sliders-h', 'pi-globe', 'pi-moon'];
+
+      expectedIcons.forEach((expectedIcon, index) => {
+        expect(items[index].querySelector('i')?.classList).toContain(expectedIcon);
+      });
+    });
+
+    it('should render the dark mode label next to its toggle', () => {
+      const label = getDarkModeLabel();
+
+      expect(label.textContent?.trim()).toBe(component.drawerMsg.items.darkMode);
+    });
+
+    it('should render every button with type button', () => {
+      const buttons = getButtons();
+
+      expect(buttons.length).toBeGreaterThan(0);
+
+      buttons.forEach(button => {
+        expect(button.getAttribute('type')).toBe('button');
+      });
+    });
+
+    it('should render the logout icon', () => {
+      const icon = getLogoutButton().querySelector('i');
+
+      expect(icon?.classList).toContain('pi-sign-out');
+    });
+
   });
 
   describe('Output: close', () => {
