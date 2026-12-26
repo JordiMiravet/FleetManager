@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HeaderComponent } from '../header/header';
 import { signal, WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
+
+import { HeaderComponent } from '../header/header';
 
 import { AuthService } from '../../../features/auth/data-access/auth-service';
 import { InvitationService } from '../../../features/invitations/data-access/invitation-service';
