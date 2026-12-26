@@ -7,7 +7,7 @@ describe('AccountDrawerComponent', () => {
   let component: AccountDrawerComponent;
   let fixture: ComponentFixture<AccountDrawerComponent>;
 
-  const mockThemeService = jasmine.createSpyObj('ThemeService', ['toggle', 'isDark']);
+  let mockThemeService: jasmine.SpyObj<ThemeService>;
 
   const getTitle = (): HTMLElement => fixture.nativeElement.querySelector('.drawer__title');
   const getBackdrop = (): HTMLElement => fixture.nativeElement.querySelector('.drawer__backdrop');
@@ -19,6 +19,7 @@ describe('AccountDrawerComponent', () => {
   const getHiddenIcons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('i[aria-hidden="true"]');
 
   beforeEach(async () => {
+    mockThemeService = jasmine.createSpyObj<ThemeService>('ThemeService', ['toggle', 'isDark']);
     mockThemeService.isDark.and.returnValue(false);
 
     await TestBed.configureTestingModule({
