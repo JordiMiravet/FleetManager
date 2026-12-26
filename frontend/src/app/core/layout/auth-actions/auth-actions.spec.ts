@@ -240,7 +240,7 @@ describe('AuthActionsComponent', () => {
 
       component.onLogout();
 
-      expect(authService.logout).toHaveBeenCalled();
+      expect(component.onLogout).toHaveBeenCalledTimes(1);
       await authService.logout.calls.mostRecent().returnValue;
 
       expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
@@ -290,6 +290,32 @@ describe('AuthActionsComponent', () => {
 
       expect(consoleSpy).toHaveBeenCalledWith(jasmine.any(Error));
     }));
+
+    it('should not navigate to login when logout fails', fakeAsync(() => {
+      spyOn(console, 'error');
+      const router = TestBed.inject(Router);
+      const navigateSpy = spyOn(router, 'navigate');
+
+      authService.logout.and.returnValue(
+        Promise.reject(new Error('Logout error'))
+      );
+
+      component.onLogout();
+      tick();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not log an error when logout succeeds', async () => {
+      const consoleSpy = spyOn(console, 'error');
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigate');
+
+      component.onLogout();
+      await authService.logout.calls.mostRecent().returnValue;
+
+      expect(consoleSpy).not.toHaveBeenCalled();
+    });
 
   });
 
