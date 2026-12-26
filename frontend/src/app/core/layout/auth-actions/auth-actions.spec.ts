@@ -236,14 +236,15 @@ describe('AuthActionsComponent', () => {
 
     it('should call logout and navigate to login when onLogout is called', async () => {
       const router = TestBed.inject(Router);
-      spyOn(router, 'navigate');
+      const navigateSpy = spyOn(router, 'navigate');
 
       component.onLogout();
 
-      expect(component.onLogout).toHaveBeenCalledTimes(1);
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+
       await authService.logout.calls.mostRecent().returnValue;
 
-      expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+      expect(navigateSpy).toHaveBeenCalledWith(['/auth/login']);
     });
 
     it('should call onLogout when drawer emits logout event', () => {
