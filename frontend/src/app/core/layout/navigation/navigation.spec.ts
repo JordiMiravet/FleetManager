@@ -27,6 +27,7 @@ describe('NavigationComponent', () => {
   const getIcons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.navbar__links li a i');
   const getLinkIcon = (link: HTMLAnchorElement): HTMLElement | null => link.querySelector('i');
   const getLinkLabel = (link: HTMLAnchorElement): HTMLElement | null => link.querySelector('.navbar__label');
+  const getItems = (): NodeListOf<HTMLLIElement> => fixture.nativeElement.querySelectorAll('.navbar__links li');
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -115,6 +116,28 @@ describe('NavigationComponent', () => {
 
         const span = getLinkLabel(link);
         expect(span?.textContent?.trim()).toBe(expectedLabels[index]);
+      });
+    });
+
+    it('should render one list item per navigation link', () => {
+      setLoggedIn(true);
+
+      expect(getItems()).toHaveSize(4);
+    });
+
+    it('should render every link with the navbar__link class', () => {
+      setLoggedIn(true);
+
+      getLinks().forEach((link: HTMLAnchorElement) => {
+        expect(link.classList).toContain('navbar__link');
+      });
+    });
+
+    it('should render every icon with the navbar__icon class', () => {
+      setLoggedIn(true);
+
+      getIcons().forEach((icon: HTMLElement) => {
+        expect(icon.classList).toContain('navbar__icon');
       });
     });
 
