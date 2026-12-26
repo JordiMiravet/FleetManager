@@ -117,22 +117,57 @@ describe('AuthActionsComponent', () => {
       expect(drawer).toBeTruthy();
     });
 
-    it('should navigate to correct routes when buttons are clicked', () => {
+    it('should navigate to login when the login button is clicked', () => {
       const router = TestBed.inject(Router);
       const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.callThrough();
-
-      authService.isLogged.set(false);
-      fixture.detectChanges();
 
       const loginButton = getLoginButton();
       loginButton.click();
 
       expect(navigateByUrlSpy.calls.mostRecent().args[0].toString()).toBe('/auth/login');
+    });
+
+    it('should navigate to register when the register button is clicked', () => {
+      const router = TestBed.inject(Router);
+      const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.callThrough();
 
       const registerButton = getRegisterButton();
       registerButton.click();
 
       expect(navigateByUrlSpy.calls.mostRecent().args[0].toString()).toBe('/auth/register');
+    });
+
+    it('should NOT render settings button when user is NOT logged', () => {
+      const settingsButton = fixture.nativeElement.querySelector(`[aria-label="${component.drawerMsg.aria.openButton}"]`);
+
+      expect(settingsButton).toBeFalsy();
+    });
+
+    it('should NOT render Register and Login buttons when user is logged', () => {
+      authService.isLogged.set(true);
+      fixture.detectChanges();
+
+      expect(getLoginButton()).toBeFalsy();
+      expect(getRegisterButton()).toBeFalsy();
+    });
+
+    it('should render the text of the Login button', () => {
+      const loginButton = getLoginButton();
+
+      expect(loginButton.textContent?.trim()).toBe(component.authActionsMsg.buttons.login);
+    });
+
+    it('should render the text of the Register button', () => {
+      const registerButton = getRegisterButton();
+
+      expect(registerButton.textContent?.trim()).toBe(component.authActionsMsg.buttons.register);
+    });
+
+    it('should NOT render drawer when user is NOT logged even if isDrawerOpen is true', () => {
+      component.isDrawerOpen.set(true);
+      fixture.detectChanges();
+
+      expect(getDrawer()).toBeFalsy();
     });
 
   });
