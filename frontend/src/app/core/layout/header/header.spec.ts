@@ -152,6 +152,14 @@ describe('HeaderComponent', () => {
       expect(notificationBellIndex).toBeLessThan(authActionsIndex);
     });
 
+    it('should render NavigationComponent as a direct child of the header', () => {
+      expect(getNavigation().parentElement).toBe(getHeader());
+    });
+
+    it('should render AuthActionsComponent inside the header actions', () => {
+      expect(getAuthActions().parentElement).toBe(getHeaderActions());
+    });
+
   });
 
 });
