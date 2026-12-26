@@ -70,9 +70,11 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should reflect isLogged signal from AuthService', () => {
-      const authService = TestBed.inject(AuthService) as unknown as MockAuthService;
-
       expect(component.isLogged()).toBe(authService.isLogged());
+
+      authService.isLogged.set(true);
+
+      expect(component.isLogged()).toBeTrue();
     });
 
   });
@@ -80,7 +82,7 @@ describe('AuthActionsComponent', () => {
   describe('Template rendering', () => {
 
     it('should render settings button when user is logged', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -88,7 +90,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should render Register and Login buttons when user is NOT logged', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -99,7 +101,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should not render drawer by default when user is logged', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const drawer = getDrawer();
@@ -107,7 +109,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should render drawer when isDrawerOpen is true', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -119,7 +121,7 @@ describe('AuthActionsComponent', () => {
       const router = TestBed.inject(Router);
       const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.callThrough();
 
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -138,7 +140,7 @@ describe('AuthActionsComponent', () => {
   describe('Drawer behavior', () => {
 
     it('should open drawer when settings button is clicked', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -148,19 +150,12 @@ describe('AuthActionsComponent', () => {
       expect(component.isDrawerOpen()).toBeTrue();
     });
 
-    it('should close drawer when closeDrawer is called', () => {
-      component.isDrawerOpen.set(true);
-      component.closeDrawer();
-
-      expect(component.isDrawerOpen()).toBeFalse();
-    });
-
     it('should close drawer when drawer emits close event', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
-      component.closeDrawer();
+      getDrawerDebugElement().triggerEventHandler('drawerClose');
       fixture.detectChanges();
 
       const drawer = getDrawer();
@@ -206,7 +201,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should call onLogout when drawer emits logout event', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -223,7 +218,7 @@ describe('AuthActionsComponent', () => {
   describe('Drawer integration', () => {
 
     it('should close drawer when close event is emitted from account drawer', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -239,7 +234,6 @@ describe('AuthActionsComponent', () => {
 
     it('should log error when logout fails', fakeAsync(() => {
       const consoleSpy = spyOn(console, 'error');
-      const authService = TestBed.inject(AuthService) as unknown as MockAuthService;
 
       authService.logout.and.returnValue(
         Promise.reject(new Error('Logout error'))
@@ -256,7 +250,7 @@ describe('AuthActionsComponent', () => {
   describe('Reactive updates', () => {
 
     it('should update template when isLogged signal changes', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -265,7 +259,7 @@ describe('AuthActionsComponent', () => {
       expect(loginButton).toBeTruthy();
       expect(registerButton).toBeTruthy();
 
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -278,7 +272,7 @@ describe('AuthActionsComponent', () => {
   describe('Accessibility', () => {
 
     it('should have aria-label on settings button', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -287,7 +281,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should have aria-label on login button', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -296,7 +290,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should have aria-label on register button', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const registerButton = getRegisterButton();
