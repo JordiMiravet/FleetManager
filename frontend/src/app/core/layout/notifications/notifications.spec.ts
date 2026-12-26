@@ -18,6 +18,8 @@ describe('NotificationsComponent', () => {
   let fixture: ComponentFixture<NotificationsComponent>;
 
   const getNotificationBell = (): HTMLElement | null => fixture.nativeElement.querySelector('app-notification-bell');
+  const getBells = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('app-notification-bell');
+  const getBellButton = (): HTMLButtonElement | null => fixture.nativeElement.querySelector('app-notification-bell button.notification-bell');
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -44,5 +46,14 @@ describe('NotificationsComponent', () => {
       expect(notificationBell).toBeTruthy();
     });
 
+    it('should render only one NotificationBellComponent', () => {
+      expect(getBells()).toHaveSize(1);
+    });
+
+    it('should render the bell button inside the NotificationBellComponent', () => {
+      expect(getBellButton()).toBeTruthy();
+    });
+
   });
+
 });

@@ -3,6 +3,7 @@ import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 
 import { AuthActionsComponent } from './auth-actions';
+
 import { AuthService } from '../../../features/auth/data-access/auth-service';
 import { LayoutMessagesService } from '../i18n/layout-messages-service';
 
@@ -70,9 +71,11 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should reflect isLogged signal from AuthService', () => {
-      const authService = TestBed.inject(AuthService) as unknown as MockAuthService;
-
       expect(component.isLogged()).toBe(authService.isLogged());
+
+      authService.isLogged.set(true);
+
+      expect(component.isLogged()).toBeTrue();
     });
 
   });
@@ -80,7 +83,7 @@ describe('AuthActionsComponent', () => {
   describe('Template rendering', () => {
 
     it('should render settings button when user is logged', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -88,7 +91,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should render Register and Login buttons when user is NOT logged', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -99,7 +102,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should not render drawer by default when user is logged', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const drawer = getDrawer();
@@ -107,7 +110,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should render drawer when isDrawerOpen is true', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -115,17 +118,19 @@ describe('AuthActionsComponent', () => {
       expect(drawer).toBeTruthy();
     });
 
-    it('should navigate to correct routes when buttons are clicked', () => {
+    it('should navigate to login when the login button is clicked', () => {
       const router = TestBed.inject(Router);
       const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.callThrough();
-
-      component.isLogged = signal(false);
-      fixture.detectChanges();
 
       const loginButton = getLoginButton();
       loginButton.click();
 
       expect(navigateByUrlSpy.calls.mostRecent().args[0].toString()).toBe('/auth/login');
+    });
+
+    it('should navigate to register when the register button is clicked', () => {
+      const router = TestBed.inject(Router);
+      const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.callThrough();
 
       const registerButton = getRegisterButton();
       registerButton.click();
@@ -133,12 +138,45 @@ describe('AuthActionsComponent', () => {
       expect(navigateByUrlSpy.calls.mostRecent().args[0].toString()).toBe('/auth/register');
     });
 
+    it('should NOT render settings button when user is NOT logged', () => {
+      const settingsButton = fixture.nativeElement.querySelector(`[aria-label="${component.drawerMsg.aria.openButton}"]`);
+
+      expect(settingsButton).toBeFalsy();
+    });
+
+    it('should NOT render Register and Login buttons when user is logged', () => {
+      authService.isLogged.set(true);
+      fixture.detectChanges();
+
+      expect(getLoginButton()).toBeFalsy();
+      expect(getRegisterButton()).toBeFalsy();
+    });
+
+    it('should render the text of the Login button', () => {
+      const loginButton = getLoginButton();
+
+      expect(loginButton.textContent?.trim()).toBe(component.authActionsMsg.buttons.login);
+    });
+
+    it('should render the text of the Register button', () => {
+      const registerButton = getRegisterButton();
+
+      expect(registerButton.textContent?.trim()).toBe(component.authActionsMsg.buttons.register);
+    });
+
+    it('should NOT render drawer when user is NOT logged even if isDrawerOpen is true', () => {
+      component.isDrawerOpen.set(true);
+      fixture.detectChanges();
+
+      expect(getDrawer()).toBeFalsy();
+    });
+
   });
 
   describe('Drawer behavior', () => {
 
     it('should open drawer when settings button is clicked', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -148,23 +186,27 @@ describe('AuthActionsComponent', () => {
       expect(component.isDrawerOpen()).toBeTrue();
     });
 
-    it('should close drawer when closeDrawer is called', () => {
-      component.isDrawerOpen.set(true);
-      component.closeDrawer();
-
-      expect(component.isDrawerOpen()).toBeFalse();
-    });
-
     it('should close drawer when drawer emits close event', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
-      component.closeDrawer();
+      getDrawerDebugElement().triggerEventHandler('drawerClose');
       fixture.detectChanges();
 
       const drawer = getDrawer();
       expect(drawer).toBeFalsy();
+    });
+
+    it('should render the drawer after the settings button is clicked', () => {
+      authService.isLogged.set(true);
+      fixture.detectChanges();
+
+      const settingsButton = getSettingsButton();
+      settingsButton.click();
+      fixture.detectChanges();
+
+      expect(getDrawer()).toBeTruthy();
     });
 
   });
@@ -195,18 +237,19 @@ describe('AuthActionsComponent', () => {
 
     it('should call logout and navigate to login when onLogout is called', async () => {
       const router = TestBed.inject(Router);
-      spyOn(router, 'navigate');
+      const navigateSpy = spyOn(router, 'navigate');
 
       component.onLogout();
 
-      expect(authService.logout).toHaveBeenCalled();
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+
       await authService.logout.calls.mostRecent().returnValue;
 
-      expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+      expect(navigateSpy).toHaveBeenCalledWith(['/auth/login']);
     });
 
     it('should call onLogout when drawer emits logout event', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -223,7 +266,7 @@ describe('AuthActionsComponent', () => {
   describe('Drawer integration', () => {
 
     it('should close drawer when close event is emitted from account drawer', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       component.isDrawerOpen.set(true);
       fixture.detectChanges();
 
@@ -239,7 +282,6 @@ describe('AuthActionsComponent', () => {
 
     it('should log error when logout fails', fakeAsync(() => {
       const consoleSpy = spyOn(console, 'error');
-      const authService = TestBed.inject(AuthService) as unknown as MockAuthService;
 
       authService.logout.and.returnValue(
         Promise.reject(new Error('Logout error'))
@@ -251,12 +293,38 @@ describe('AuthActionsComponent', () => {
       expect(consoleSpy).toHaveBeenCalledWith(jasmine.any(Error));
     }));
 
+    it('should not navigate to login when logout fails', fakeAsync(() => {
+      spyOn(console, 'error');
+      const router = TestBed.inject(Router);
+      const navigateSpy = spyOn(router, 'navigate');
+
+      authService.logout.and.returnValue(
+        Promise.reject(new Error('Logout error'))
+      );
+
+      component.onLogout();
+      tick();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not log an error when logout succeeds', async () => {
+      const consoleSpy = spyOn(console, 'error');
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigate');
+
+      component.onLogout();
+      await authService.logout.calls.mostRecent().returnValue;
+
+      expect(consoleSpy).not.toHaveBeenCalled();
+    });
+
   });
 
   describe('Reactive updates', () => {
 
     it('should update template when isLogged signal changes', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -265,7 +333,7 @@ describe('AuthActionsComponent', () => {
       expect(loginButton).toBeTruthy();
       expect(registerButton).toBeTruthy();
 
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -278,7 +346,7 @@ describe('AuthActionsComponent', () => {
   describe('Accessibility', () => {
 
     it('should have aria-label on settings button', () => {
-      component.isLogged = signal(true);
+      authService.isLogged.set(true);
       fixture.detectChanges();
 
       const settingsButton = getSettingsButton();
@@ -287,7 +355,7 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should have aria-label on login button', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const loginButton = getLoginButton();
@@ -296,12 +364,21 @@ describe('AuthActionsComponent', () => {
     });
 
     it('should have aria-label on register button', () => {
-      component.isLogged = signal(false);
+      authService.isLogged.set(false);
       fixture.detectChanges();
 
       const registerButton = getRegisterButton();
 
       expect(registerButton.getAttribute('aria-label')).toBe(component.authActionsMsg.aria.register);
+    });
+
+    it('should hide the settings icon from assistive technologies', () => {
+      authService.isLogged.set(true);
+      fixture.detectChanges();
+
+      const icon = getSettingsButton().querySelector('i');
+
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
     });
 
   });

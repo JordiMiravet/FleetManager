@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HeaderComponent } from '../header/header';
 import { signal, WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
+
+import { HeaderComponent } from '../header/header';
 
 import { AuthService } from '../../../features/auth/data-access/auth-service';
 import { InvitationService } from '../../../features/invitations/data-access/invitation-service';
@@ -52,6 +53,20 @@ describe('HeaderComponent', () => {
 
   });
 
+  describe('Auth state', () => {
+
+    it('should expose the isLogged signal of AuthService', () => {
+      expect(component.isLogged()).toBeFalse();
+    });
+
+    it('should update isLogged when the user logs in', () => {
+      authServiceMock.isLogged.set(true);
+
+      expect(component.isLogged()).toBeTrue();
+    });
+
+  });
+
   describe('Template rendering', () => {
 
     it('should render the header element with correct role and class', () => {
@@ -83,6 +98,23 @@ describe('HeaderComponent', () => {
       fixture.detectChanges();
 
       expect(getNotifications()).toBeTruthy();
+    });
+
+    it('should remove NotificationBellComponent when the user logs out', () => {
+      authServiceMock.isLogged.set(true);
+      fixture.detectChanges();
+
+      authServiceMock.isLogged.set(false);
+      fixture.detectChanges();
+
+      expect(getNotifications()).toBeNull();
+    });
+
+    it('should render AuthActionsComponent when user is logged in', () => {
+      authServiceMock.isLogged.set(true);
+      fixture.detectChanges();
+
+      expect(getAuthActions()).toBeTruthy();
     });
 
   });
@@ -119,6 +151,14 @@ describe('HeaderComponent', () => {
       const authActionsIndex = Array.from(actions.children).indexOf(authActions);
 
       expect(notificationBellIndex).toBeLessThan(authActionsIndex);
+    });
+
+    it('should render NavigationComponent as a direct child of the header', () => {
+      expect(getNavigation().parentElement).toBe(getHeader());
+    });
+
+    it('should render AuthActionsComponent inside the header actions', () => {
+      expect(getAuthActions().parentElement).toBe(getHeaderActions());
     });
 
   });

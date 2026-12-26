@@ -1,13 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationComponent } from './navigation';
-import { isSignal, signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ChangeDetectionStrategy, Component, isSignal, signal } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
 
 import { AuthService } from '../../../features/auth/data-access/auth-service';
 
 class MockAuthService {
   isLogged = signal(false);
 }
+
+@Component({
+  selector: 'app-page-test',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: '<p>Page</p>'
+})
+class PageComponent {}
 
 describe('NavigationComponent', () => {
   let component: NavigationComponent;
@@ -20,12 +27,15 @@ describe('NavigationComponent', () => {
   const getIcons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.navbar__links li a i');
   const getLinkIcon = (link: HTMLAnchorElement): HTMLElement | null => link.querySelector('i');
   const getLinkLabel = (link: HTMLAnchorElement): HTMLElement | null => link.querySelector('.navbar__label');
+  const getItems = (): NodeListOf<HTMLLIElement> => fixture.nativeElement.querySelectorAll('.navbar__links li');
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NavigationComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: '**', component: PageComponent }
+        ]),
         { provide: AuthService, useClass: MockAuthService }
       ]
     }).compileComponents();
@@ -82,9 +92,7 @@ describe('NavigationComponent', () => {
       const expectedLinks = ['/', '/map', '/calendar', '/graphics'];
 
       links.forEach((link: HTMLAnchorElement, index: number) => {
-        expect(
-          link.getAttribute('ng-reflect-router-link') || link.getAttribute('href')
-        ).toBe(expectedLinks[index]);
+        expect(link.getAttribute('href')).toBe(expectedLinks[index]);
       });
     });
 
@@ -111,6 +119,28 @@ describe('NavigationComponent', () => {
       });
     });
 
+    it('should render one list item per navigation link', () => {
+      setLoggedIn(true);
+
+      expect(getItems()).toHaveSize(4);
+    });
+
+    it('should render every link with the navbar__link class', () => {
+      setLoggedIn(true);
+
+      getLinks().forEach((link: HTMLAnchorElement) => {
+        expect(link.classList).toContain('navbar__link');
+      });
+    });
+
+    it('should render every icon with the navbar__icon class', () => {
+      setLoggedIn(true);
+
+      getIcons().forEach((icon: HTMLElement) => {
+        expect(icon.classList).toContain('navbar__icon');
+      });
+    });
+
   });
 
   describe('Auth signal', () => {
@@ -132,15 +162,30 @@ describe('NavigationComponent', () => {
 
   describe('Accessibility', () => {
 
-    it('should set aria-current to null on inactive links', () => {
+    it('should set aria-current to page only on the active link', async () => {
       setLoggedIn(true);
 
-      const links = getLinks();
+      await TestBed.inject(Router).navigateByUrl('/map');
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-      links.forEach((link: HTMLAnchorElement) => {
-        const ariaCurrent = link.getAttribute('aria-current');
-        expect(ariaCurrent === 'page' || ariaCurrent === null).toBeTrue();
-      });
+      const ariaCurrentValues = Array.from(getLinks()).map(link => link.getAttribute('aria-current'));
+
+      expect(ariaCurrentValues).toEqual([null, 'page', null, null]);
+    });
+
+    it('should set aria-current to page on the home link when the route is the root', async () => {
+      setLoggedIn(true);
+
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/map');
+      await router.navigateByUrl('/');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const ariaCurrentValues = Array.from(getLinks()).map(link => link.getAttribute('aria-current'));
+
+      expect(ariaCurrentValues).toEqual(['page', null, null, null]);
     });
 
     it('should have aria-hidden on all nav icons', () => {
