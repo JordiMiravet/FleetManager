@@ -99,6 +99,23 @@ describe('HeaderComponent', () => {
       expect(getNotifications()).toBeTruthy();
     });
 
+    it('should remove NotificationBellComponent when the user logs out', () => {
+      authServiceMock.isLogged.set(true);
+      fixture.detectChanges();
+
+      authServiceMock.isLogged.set(false);
+      fixture.detectChanges();
+
+      expect(getNotifications()).toBeNull();
+    });
+
+    it('should render AuthActionsComponent when user is logged in', () => {
+      authServiceMock.isLogged.set(true);
+      fixture.detectChanges();
+
+      expect(getAuthActions()).toBeTruthy();
+    });
+
   });
 
   describe('Layout structure', () => {
