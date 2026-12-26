@@ -1,13 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationComponent } from './navigation';
-import { isSignal, signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ChangeDetectionStrategy, Component, isSignal, signal } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
 
 import { AuthService } from '../../../features/auth/data-access/auth-service';
 
 class MockAuthService {
   isLogged = signal(false);
 }
+
+@Component({
+  selector: 'app-page-test',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: '<p>Page</p>'
+})
+class PageComponent {}
 
 describe('NavigationComponent', () => {
   let component: NavigationComponent;
@@ -25,7 +32,9 @@ describe('NavigationComponent', () => {
     await TestBed.configureTestingModule({
       imports: [NavigationComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: '**', component: PageComponent }
+        ]),
         { provide: AuthService, useClass: MockAuthService }
       ]
     }).compileComponents();
