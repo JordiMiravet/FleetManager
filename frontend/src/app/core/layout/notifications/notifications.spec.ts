@@ -46,5 +46,13 @@ describe('NotificationsComponent', () => {
       expect(notificationBell).toBeTruthy();
     });
 
+    it('should render only one NotificationBellComponent', () => {
+      expect(getBells()).toHaveSize(1);
+    });
+
+    it('should render the bell button inside the NotificationBellComponent', () => {
+      expect(getBellButton()).toBeTruthy();
+    });
+
   });
 });
