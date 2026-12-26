@@ -82,9 +82,7 @@ describe('NavigationComponent', () => {
       const expectedLinks = ['/', '/map', '/calendar', '/graphics'];
 
       links.forEach((link: HTMLAnchorElement, index: number) => {
-        expect(
-          link.getAttribute('ng-reflect-router-link') || link.getAttribute('href')
-        ).toBe(expectedLinks[index]);
+        expect(link.getAttribute('href')).toBe(expectedLinks[index]);
       });
     });
 
