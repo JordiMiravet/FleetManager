@@ -139,15 +139,30 @@ describe('NavigationComponent', () => {
 
   describe('Accessibility', () => {
 
-    it('should set aria-current to null on inactive links', () => {
+    it('should set aria-current to page only on the active link', async () => {
       setLoggedIn(true);
 
-      const links = getLinks();
+      await TestBed.inject(Router).navigateByUrl('/map');
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-      links.forEach((link: HTMLAnchorElement) => {
-        const ariaCurrent = link.getAttribute('aria-current');
-        expect(ariaCurrent === 'page' || ariaCurrent === null).toBeTrue();
-      });
+      const ariaCurrentValues = Array.from(getLinks()).map(link => link.getAttribute('aria-current'));
+
+      expect(ariaCurrentValues).toEqual([null, 'page', null, null]);
+    });
+
+    it('should set aria-current to page on the home link when the route is the root', async () => {
+      setLoggedIn(true);
+
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/map');
+      await router.navigateByUrl('/');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const ariaCurrentValues = Array.from(getLinks()).map(link => link.getAttribute('aria-current'));
+
+      expect(ariaCurrentValues).toEqual(['page', null, null, null]);
     });
 
     it('should have aria-hidden on all nav icons', () => {
