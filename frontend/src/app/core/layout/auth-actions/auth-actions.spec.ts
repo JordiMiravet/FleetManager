@@ -370,6 +370,15 @@ describe('AuthActionsComponent', () => {
       expect(registerButton.getAttribute('aria-label')).toBe(component.authActionsMsg.aria.register);
     });
 
+    it('should hide the settings icon from assistive technologies', () => {
+      authService.isLogged.set(true);
+      fixture.detectChanges();
+
+      const icon = getSettingsButton().querySelector('i');
+
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    });
+
   });
 
 });
