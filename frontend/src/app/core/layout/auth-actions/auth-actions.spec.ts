@@ -197,6 +197,17 @@ describe('AuthActionsComponent', () => {
       expect(drawer).toBeFalsy();
     });
 
+    it('should render the drawer after the settings button is clicked', () => {
+      authService.isLogged.set(true);
+      fixture.detectChanges();
+
+      const settingsButton = getSettingsButton();
+      settingsButton.click();
+      fixture.detectChanges();
+
+      expect(getDrawer()).toBeTruthy();
+    });
+
   });
 
   describe('Method: openDrawer', () => {
