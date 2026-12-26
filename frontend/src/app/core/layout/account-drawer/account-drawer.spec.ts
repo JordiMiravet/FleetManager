@@ -272,6 +272,10 @@ describe('AccountDrawerComponent', () => {
       });
     });
 
+    it('should hide every icon from assistive technologies', () => {
+      expect(getHiddenIcons().length).toBe(getIcons().length);
+    });
+
   });
 
 });
