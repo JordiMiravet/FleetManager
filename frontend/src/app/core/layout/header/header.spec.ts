@@ -52,6 +52,20 @@ describe('HeaderComponent', () => {
 
   });
 
+  describe('Auth state', () => {
+
+    it('should expose the isLogged signal of AuthService', () => {
+      expect(component.isLogged()).toBeFalse();
+    });
+
+    it('should update isLogged when the user logs in', () => {
+      authServiceMock.isLogged.set(true);
+
+      expect(component.isLogged()).toBeTrue();
+    });
+
+  });
+
   describe('Template rendering', () => {
 
     it('should render the header element with correct role and class', () => {
