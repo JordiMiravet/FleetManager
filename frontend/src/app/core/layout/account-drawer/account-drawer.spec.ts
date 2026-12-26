@@ -94,26 +94,47 @@ describe('AccountDrawerComponent', () => {
   describe('Output: close', () => {
 
     it('should emit close when onClose is called', () => {
-      spyOn(component.drawerClose, 'emit');
+      const closeSpy = spyOn(component.drawerClose, 'emit');
+
       component.onClose();
 
-      expect(component.drawerClose.emit).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should emit close when backdrop is clicked', () => {
-      spyOn(component.drawerClose, 'emit');
+      const closeSpy = spyOn(component.drawerClose, 'emit');
+
       const backdrop = getBackdrop();
       backdrop.click();
 
-      expect(component.drawerClose.emit).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should emit close when close button is clicked', () => {
-      spyOn(component.drawerClose, 'emit');
+      const closeSpy = spyOn(component.drawerClose, 'emit');
+
       const button = getCloseButton();
       button.click();
 
-      expect(component.drawerClose.emit).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT emit logout when close button is clicked', () => {
+      const logoutSpy = spyOn(component.logout, 'emit');
+
+      const button = getCloseButton();
+      button.click();
+
+      expect(logoutSpy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT emit close when clicking inside the dialog', () => {
+      const closeSpy = spyOn(component.drawerClose, 'emit');
+
+      const dialog = getDialog();
+      dialog.click();
+
+      expect(closeSpy).not.toHaveBeenCalled();
     });
 
   });
@@ -121,19 +142,38 @@ describe('AccountDrawerComponent', () => {
   describe('Output: logout', () => {
 
     it('should emit logout when onLogout is called', () => {
-      spyOn(component.logout, 'emit');
+      const logoutSpy = spyOn(component.logout, 'emit');
+
       component.onLogout();
 
-      expect(component.logout.emit).toHaveBeenCalled();
+      expect(logoutSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should emit logout when logout button is clicked', () => {
-      spyOn(component.logout, 'emit');
+      const logoutSpy = spyOn(component.logout, 'emit');
 
       const logoutButton = getLogoutButton();
       logoutButton.click();
 
-      expect(component.logout.emit).toHaveBeenCalled();
+      expect(logoutSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit close when logout button is clicked', () => {
+      const closeSpy = spyOn(component.drawerClose, 'emit');
+
+      const logoutButton = getLogoutButton();
+      logoutButton.click();
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT emit logout when backdrop is clicked', () => {
+      const logoutSpy = spyOn(component.logout, 'emit');
+
+      const backdrop = getBackdrop();
+      backdrop.click();
+
+      expect(logoutSpy).not.toHaveBeenCalled();
     });
 
   });
@@ -141,12 +181,23 @@ describe('AccountDrawerComponent', () => {
   describe('onLogout method', () => {
 
     it('should emit both logout and close when onLogout is called', () => {
-      spyOn(component.logout, 'emit');
-      spyOn(component.drawerClose, 'emit');
+      const logoutSpy = spyOn(component.logout, 'emit');
+      const closeSpy = spyOn(component.drawerClose, 'emit');
+
       component.onLogout();
 
-      expect(component.logout.emit).toHaveBeenCalledTimes(1);
-      expect(component.drawerClose.emit).toHaveBeenCalledTimes(1);
+      expect(logoutSpy).toHaveBeenCalledTimes(1);
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit logout before close when onLogout is called', () => {
+      const emitted: string[] = [];
+      spyOn(component.logout, 'emit').and.callFake(() => { emitted.push('logout'); });
+      spyOn(component.drawerClose, 'emit').and.callFake(() => { emitted.push('close'); });
+
+      component.onLogout();
+
+      expect(emitted).toEqual(['logout', 'close']);
     });
 
   });
