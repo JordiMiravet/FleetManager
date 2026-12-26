@@ -17,6 +17,9 @@ describe('AccountDrawerComponent', () => {
   const getDarkModeToggle = (): HTMLElement => fixture.nativeElement.querySelector('app-dark-mode-toggle');
   const getLogoutButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.drawer__item--danger');
   const getHiddenIcons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('i[aria-hidden="true"]');
+  const getIcons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('i');
+  const getDarkModeLabel = (): HTMLElement => fixture.nativeElement.querySelector('.drawer__label');
+  const getButtons = (): NodeListOf<HTMLButtonElement> => fixture.nativeElement.querySelectorAll('button');
 
   beforeEach(async () => {
     mockThemeService = jasmine.createSpyObj<ThemeService>('ThemeService', ['toggle', 'isDark']);
