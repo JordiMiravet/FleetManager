@@ -56,7 +56,7 @@ describe('guestGuard', () => {
   });
 
   describe('Unauthenticated user', () => {
-    
+
     it('should allow access when there is no authenticated user', async () => {
       const result = await resolveGuard(null);
 
@@ -133,6 +133,20 @@ describe('guestGuard', () => {
       observer.next(null);
 
       expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
+    });
+
+  });
+
+  describe('Error handling', () => {
+
+    it('should propagate the error of the auth state', () => {
+      const failure = new Error('Auth failure');
+      let received: unknown;
+
+      runGuard().subscribe({ error: error => received = error });
+      observer.error(failure);
+
+      expect(received).toBe(failure);
     });
 
   });
