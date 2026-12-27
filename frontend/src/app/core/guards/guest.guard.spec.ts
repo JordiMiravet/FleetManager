@@ -1,0 +1,71 @@
+import { TestBed } from '@angular/core/testing';
+import { Auth, User } from '@angular/fire/auth';
+import { provideRouter, Router, UrlTree } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { guestGuard } from './guest.guard';
+
+type GuardResult = boolean | UrlTree;
+
+interface AuthStateObserver {
+  next: (user: User | null) => void;
+  error: (error: Error) => void;
+  complete: () => void;
+}
+
+describe('guestGuard', () => {
+  let router: Router;
+  let observer: AuthStateObserver;
+  let unsubscribeSpy: jasmine.Spy;
+  let authMock: { onAuthStateChanged: jasmine.Spy };
+
+  const userMock = { uid: 'JordiTheBest' } as unknown as User;
+
+  const runGuard = () => TestBed.runInInjectionContext(() => guestGuard());
+
+  const resolveGuard = (user: User | null): Promise<GuardResult> => {
+    const result = firstValueFrom(runGuard());
+    observer.next(user);
+
+    return result;
+  };
+
+  beforeEach(() => {
+    unsubscribeSpy = jasmine.createSpy('unsubscribe');
+    authMock = {
+      onAuthStateChanged: jasmine.createSpy('onAuthStateChanged').and.callFake(
+        (next: AuthStateObserver['next'], error: AuthStateObserver['error'], complete: AuthStateObserver['complete']) => {
+          observer = { next, error, complete };
+
+          return unsubscribeSpy;
+        }
+      ),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: Auth, useValue: authMock },
+      ],
+    });
+
+    router = TestBed.inject(Router);
+  });
+
+  describe('Unauthenticated user', () => {
+
+    it('should allow access when there is no authenticated user', async () => {
+      const result = await resolveGuard(null);
+
+      expect(result).toBeTrue();
+    });
+
+    it('should not redirect when there is no authenticated user', async () => {
+      const result = await resolveGuard(null);
+
+      expect(result instanceof UrlTree).toBeFalse();
+    });
+
+  });
+
+});
