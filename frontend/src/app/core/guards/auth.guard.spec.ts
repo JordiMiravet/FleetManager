@@ -67,7 +67,7 @@ describe('authGuard', () => {
   });
 
   describe('Authenticated user', () => {
-    
+
     it('should allow access when there is an authenticated user', async () => {
       const result = await resolveGuard(userMock);
 
@@ -78,6 +78,36 @@ describe('authGuard', () => {
       const result = await resolveGuard(userMock);
 
       expect(result instanceof UrlTree).toBeFalse();
+    });
+
+  });
+
+    describe('Unauthenticated user', () => {
+
+    it('should redirect with a url tree when there is no authenticated user', async () => {
+      const result = await resolveGuard(null);
+
+      expect(result instanceof UrlTree).toBeTrue();
+    });
+
+    it('should redirect to the auth page', async () => {
+      const result = await resolveGuard(null);
+
+      expect(router.serializeUrl(result as UrlTree)).toBe('/auth');
+    });
+
+    it('should redirect to the auth page whatever route was requested', async () => {
+      for (const url of ['/', '/map', '/calendar', '/graphics']) {
+        const result = await resolveGuard(null, url);
+
+        expect(router.serializeUrl(result as UrlTree)).withContext(url).toBe('/auth');
+      }
+    });
+
+    it('should not allow access when there is no authenticated user', async () => {
+      const result = await resolveGuard(null);
+
+      expect(result).not.toBeTrue();
     });
 
   });
