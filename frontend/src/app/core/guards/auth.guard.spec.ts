@@ -112,4 +112,62 @@ describe('authGuard', () => {
 
   });
 
+  describe('Auth state subscription', () => {
+
+    it('should read the auth state once', () => {
+      runGuard().subscribe();
+
+      expect(authMock.onAuthStateChanged).toHaveBeenCalledTimes(1);
+    });
+
+    it('should wait for the auth state before deciding', () => {
+      const results: GuardResult[] = [];
+
+      runGuard().subscribe(result => results.push(result));
+
+      expect(results).toEqual([]);
+    });
+
+    it('should only use the first auth state', () => {
+      const results: GuardResult[] = [];
+
+      runGuard().subscribe(result => results.push(result));
+      observer.next(userMock);
+      observer.next(null);
+
+      expect(results).toEqual([true]);
+    });
+
+    it('should complete after the first auth state', () => {
+      let completed = false;
+
+      runGuard().subscribe({ complete: () => completed = true });
+      observer.next(userMock);
+
+      expect(completed).toBeTrue();
+    });
+
+    it('should stop listening to the auth state after the first one', () => {
+      runGuard().subscribe();
+      observer.next(userMock);
+
+      expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
+    });
+
+  });
+
+  describe('Error handling', () => {
+
+    it('should propagate the error of the auth state', () => {
+      const failure = new Error('Auth failure');
+      let received: unknown;
+
+      runGuard().subscribe({ error: error => received = error });
+      observer.error(failure);
+
+      expect(received).toBe(failure);
+    });
+
+  });
+
 });
