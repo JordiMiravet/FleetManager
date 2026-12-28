@@ -82,7 +82,7 @@ describe('authGuard', () => {
 
   });
 
-    describe('Unauthenticated user', () => {
+  describe('Unauthenticated user', () => {
 
     it('should redirect with a url tree when there is no authenticated user', async () => {
       const result = await resolveGuard(null);
