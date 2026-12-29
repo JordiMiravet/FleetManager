@@ -1,0 +1,86 @@
+import { TestBed } from '@angular/core/testing';
+import { Auth, User } from '@angular/fire/auth';
+import { provideRouter, Router, UrlTree } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { guestGuard } from './guest.guard';
+
+type GuardResult = boolean | UrlTree;
+
+interface AuthStateObserver {
+  next: (user: User | null) => void;
+}
+
+describe('guestGuard', () => {
+  let router: Router;
+  let observer: AuthStateObserver;
+  let authMock: { onAuthStateChanged: jasmine.Spy };
+
+  const userMock = { uid: 'JordiTheBest' } as unknown as User;
+
+  const runGuard = () => TestBed.runInInjectionContext(() => guestGuard());
+
+  const resolveGuard = (user: User | null): Promise<GuardResult> => {
+    const result = firstValueFrom(runGuard());
+    observer.next(user);
+
+    return result;
+  };
+
+  beforeEach(() => {
+    authMock = {
+      onAuthStateChanged: jasmine
+        .createSpy('onAuthStateChanged')
+        .and.callFake((next: AuthStateObserver['next']) => {
+          observer = { next };
+
+          return () => undefined;
+        }),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Auth, useValue: authMock }],
+    });
+
+    router = TestBed.inject(Router);
+  });
+
+  describe('Unauthenticated user', () => {
+
+    it('should allow access when there is no authenticated user', async () => {
+      const result = await resolveGuard(null);
+
+      expect(result).toBeTrue();
+    });
+
+    it('should not redirect when there is no authenticated user', async () => {
+      const result = await resolveGuard(null);
+
+      expect(result instanceof UrlTree).toBeFalse();
+    });
+
+  });
+
+  describe('Authenticated user', () => {
+
+    it('should redirect with a url tree when there is an authenticated user', async () => {
+      const result = await resolveGuard(userMock);
+
+      expect(result instanceof UrlTree).toBeTrue();
+    });
+
+    it('should redirect to the root of the application', async () => {
+      const result = await resolveGuard(userMock);
+
+      expect(router.serializeUrl(result as UrlTree)).toBe('/');
+    });
+
+    it('should not allow access when there is an authenticated user', async () => {
+      const result = await resolveGuard(userMock);
+
+      expect(result).not.toBeTrue();
+    });
+
+  });
+
+});
