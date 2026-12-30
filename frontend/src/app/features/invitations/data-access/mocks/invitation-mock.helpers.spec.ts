@@ -32,6 +32,24 @@ describe('invitation mock helpers', () => {
       });
     });
 
+    it('should only have pending mock invitations', () => {
+      MOCK_INVITATIONS.forEach(invitation => {
+        expect(invitation.status).toBe(InvitationStatus.Pending);
+      });
+    });
+
+    it('should not repeat the ids of the mock invitations', () => {
+      const ids = MOCK_INVITATIONS.map(invitation => invitation._id);
+
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('should not repeat the ids of the invited vehicles', () => {
+      const ids = MOCK_INVITED_VEHICLES.map(vehicle => vehicle._id);
+
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
   });
 
   describe('addMockInvitedVehicle', () => {
