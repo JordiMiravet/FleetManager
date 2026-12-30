@@ -19,6 +19,14 @@ describe('InvitationCardComponent', () => {
     invitedAt: '2026-08-10',
   };
 
+  const otherInvitation: VehicleInvitation = {
+    ...mockInvitation,
+    _id: 'inv-2',
+    vehicleName: 'Audi RS6',
+    ownerEmail: 'owner2@fleetmanager.dev',
+    invitedAt: '2026-08-14',
+  };
+
   const getCard = (): HTMLElement | null => fixture.nativeElement.querySelector('.invitation-card');
 
   const getButtonAccept = (): HTMLElement | null => fixture.nativeElement.querySelector('.invitation-card__button--accept');
