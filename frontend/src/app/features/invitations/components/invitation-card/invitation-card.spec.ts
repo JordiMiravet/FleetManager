@@ -100,6 +100,33 @@ describe('InvitationCardComponent', () => {
       expect(getButtonDecline()?.getAttribute('type')).toBe('button');
     });
 
+    it('should render the card as an article', () => {
+      expect(getCard()?.tagName).toBe('ARTICLE');
+    });
+
+    it('should render the vehicle name as a heading', () => {
+      expect(getVehicleName()?.tagName).toBe('H3');
+    });
+
+    it('should render the invitation date inside a time element', () => {
+      expect(getInvitationDate()?.tagName).toBe('TIME');
+    });
+
+    it('should render the icons of the Accept and Decline buttons', () => {
+      expect(getAcceptIcon()).not.toBeNull();
+      expect(getDeclineIcon()).not.toBeNull();
+    });
+
+    it('should update the displayed data when the invitation changes', () => {
+      fixture.componentRef.setInput('invitation', otherInvitation);
+      fixture.detectChanges();
+
+      expect(getVehicleName()?.textContent.trim()).toBe('Audi RS6');
+      expect(getOwnerEmail()?.textContent.trim()).toBe('owner2@fleetmanager.dev');
+      expect(getInvitationDate()?.getAttribute('datetime')).toBe('2026-08-14');
+      expect(getInvitationDate()?.textContent.trim()).toBe('Aug 14, 2026');
+    });
+  
   });
 
   describe('actions', () => {
