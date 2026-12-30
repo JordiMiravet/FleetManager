@@ -1,6 +1,21 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NotificationDropdownComponent } from './notification-dropdown';
+
+@Component({
+  selector: 'app-dropdown-host-test',
+  imports: [ NotificationDropdownComponent ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <app-notification-dropdown [isEmpty]="isEmpty()">
+      <p class="projected">Projected content</p>
+    </app-notification-dropdown>
+  `
+})
+class HostComponent {
+  isEmpty = signal(false);
+}
 
 describe('NotificationDropdownComponent', () => {
   let component: NotificationDropdownComponent;
@@ -173,6 +188,39 @@ describe('NotificationDropdownComponent', () => {
       component.onEscapeKey();
 
       expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
+  });
+
+  describe('content projection', () => {
+    let hostFixture: ComponentFixture<HostComponent>;
+
+    const getProjected = (): HTMLElement | null => hostFixture.nativeElement.querySelector('.projected');
+
+    beforeEach(() => {
+      hostFixture = TestBed.createComponent(HostComponent);
+      hostFixture.detectChanges();
+    });
+
+    it('should render the projected content when isEmpty is false', () => {
+      expect(getProjected()?.textContent?.trim()).toBe('Projected content');
+    });
+
+    it('should not render the projected content when isEmpty is true', () => {
+      hostFixture.componentInstance.isEmpty.set(true);
+      hostFixture.detectChanges();
+
+      expect(getProjected()).toBeNull();
+    });
+
+    it('should render the projected content again when isEmpty changes back to false', () => {
+      hostFixture.componentInstance.isEmpty.set(true);
+      hostFixture.detectChanges();
+
+      hostFixture.componentInstance.isEmpty.set(false);
+      hostFixture.detectChanges();
+
+      expect(getProjected()).not.toBeNull();
     });
 
   });
