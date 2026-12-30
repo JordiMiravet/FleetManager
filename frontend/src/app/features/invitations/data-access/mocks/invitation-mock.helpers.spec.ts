@@ -96,6 +96,20 @@ describe('invitation mock helpers', () => {
         ]);
       });
 
+      it('should add the vehicle that belongs to each mock invitation', () => {
+        MOCK_INVITATIONS.forEach(mockInvitation => {
+          const [added] = addMockInvitedVehicle([], mockInvitation, 'JordiTheBest');
+
+          expect(added._id).toBe(mockInvitation.vehicleId);
+        });
+      });
+
+      it('should keep the location of the invited vehicle', () => {
+        const [added] = addMockInvitedVehicle([], invitation, 'JordiTheBest');
+
+        expect(added.location).toEqual(invitedVehicle.location);
+      });
+
     });
 
     describe('when the invited vehicle cannot be added', () => {
@@ -111,6 +125,13 @@ describe('invitation mock helpers', () => {
         const vehicles = [existingVehicle];
 
         expect(addMockInvitedVehicle(vehicles, unknownInvitation, 'JordiTheBest')).toBe(vehicles);
+      });
+
+      it('should not add the vehicle twice when it is added two times in a row', () => {
+        const once = addMockInvitedVehicle([], invitation, 'JordiTheBest');
+        const twice = addMockInvitedVehicle(once, invitation, 'JordiTheBest');
+
+        expect(twice).toHaveSize(1);
       });
 
     });
