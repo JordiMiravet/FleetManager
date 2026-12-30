@@ -130,6 +130,51 @@ describe('NotificationDropdownComponent', () => {
       expect(closeSpy).not.toHaveBeenCalled();
     });
 
+    it('should emit close once per Escape key press', () => {
+      fixture.detectChanges();
+      const closeSpy = spyOn(component.panelClose, 'emit');
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(closeSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should stop listening to Escape when the component is destroyed', () => {
+      fixture.detectChanges();
+      const closeSpy = spyOn(component.panelClose, 'emit');
+
+      fixture.destroy();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(closeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not emit close when clicking the empty message', () => {
+      fixture.detectChanges();
+      const closeSpy = spyOn(component.panelClose, 'emit');
+
+      getEmptyMessage()?.click();
+
+      expect(closeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit close when onBackdropClick is called', () => {
+      const closeSpy = spyOn(component.panelClose, 'emit');
+
+      component.onBackdropClick();
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should emit close when onEscapeKey is called', () => {
+      const closeSpy = spyOn(component.panelClose, 'emit');
+
+      component.onEscapeKey();
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    });
+
   });
 
 });
