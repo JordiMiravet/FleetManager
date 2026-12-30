@@ -214,6 +214,10 @@ describe('NotificationBellComponent', () => {
       expect(getDropdown()).not.toBeNull();
     });
 
+    it('should render the bell as a button', () => {
+      expect(getButton().getAttribute('type')).toBe('button');
+    });
+
   });
 
   describe('component methods', () => {
