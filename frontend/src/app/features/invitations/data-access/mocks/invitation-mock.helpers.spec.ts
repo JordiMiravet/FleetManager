@@ -199,6 +199,13 @@ describe('invitation mock helpers', () => {
         expect(invitation.ownerEmail).toBe('mock-user@fleetmanager.dev');
       });
 
+      it('should use the mock owner id when the current user has only an email', () => {
+        const invitation = createMockInvitation(existingVehicle, 'user@example.com', { email: 'jordi@fleetmanager.dev' });
+
+        expect(invitation.ownerId).toBe('mock-user');
+        expect(invitation.ownerEmail).toBe('jordi@fleetmanager.dev');
+
+      });
     });
 
     describe('invitation data', () => {
@@ -226,6 +233,24 @@ describe('invitation mock helpers', () => {
         const second = createMockInvitation(existingVehicle, 'user@example.com', owner);
 
         expect(first._id).not.toBe(second._id);
+      });
+
+      it('should set the exact current date as the invitation date', () => {
+        jasmine.clock().withMock(() => {
+          jasmine.clock().mockDate(new Date('2026-08-10T10:00:00.000Z'));
+
+          const invitation = createMockInvitation(existingVehicle, 'user@example.com', owner);
+
+          expect(invitation.invitedAt).toBe('2026-08-10T10:00:00.000Z');
+        });
+      });
+
+      it('should not modify the vehicle', () => {
+        const vehicle: VehicleInterface = { ...existingVehicle };
+
+        createMockInvitation(vehicle, 'user@example.com', owner);
+
+        expect(vehicle).toEqual(existingVehicle);
       });
 
     });
