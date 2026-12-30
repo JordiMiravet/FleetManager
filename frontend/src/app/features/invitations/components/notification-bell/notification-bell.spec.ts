@@ -161,6 +161,50 @@ describe('NotificationBellComponent', () => {
       expect(getButton().getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('should close the dropdown when Escape is pressed', () => {
+      openPanel();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+
+      expect(getDropdown()).toBeNull();
+    });
+
+    it('should close the dropdown when the backdrop is clicked', () => {
+      openPanel();
+
+      const backdrop: HTMLElement = fixture.nativeElement.querySelector('.notification-dropdown__backdrop');
+      backdrop.click();
+      fixture.detectChanges();
+
+      expect(getDropdown()).toBeNull();
+    });
+
+    it('should keep the dropdown open when clicking inside the panel', () => {
+      openPanel();
+
+      const panel: HTMLElement = fixture.nativeElement.querySelector('.notification-dropdown');
+      panel.click();
+      fixture.detectChanges();
+
+      expect(getDropdown()).not.toBeNull();
+    });
+
+    it('should set aria-expanded to false after closing the panel', () => {
+      openPanel();
+      openPanel();
+
+      expect(getButton().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should render the dropdown again when the panel is reopened', () => {
+      openPanel();
+      openPanel();
+      openPanel();
+
+      expect(getDropdown()).not.toBeNull();
+    });
+
   });
 
   describe('invitation list rendering', () => {
