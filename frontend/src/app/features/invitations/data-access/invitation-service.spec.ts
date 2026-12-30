@@ -178,15 +178,17 @@ describe('InvitationService', () => {
       const service = createService();
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
-      httpMock.expectNone(API_URL);
+      expect(httpMock.match(API_URL)).toHaveSize(0);
     });
 
   });
 
   describe('loading invitations (fallback on API failure)', () => {
 
+    let consoleSpy: jasmine.Spy;
+
     beforeEach(() => {
-      spyOn(console, 'error');
+      consoleSpy = spyOn(console, 'error');
     });
 
     it('should call reportApiFailure when the backend request fails', () => {
@@ -203,6 +205,14 @@ describe('InvitationService', () => {
       httpMock.expectOne(API_URL).flush({ message: 'Server error' }, serverError);
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
+    });
+
+    it('should log the error when the backend request fails', () => {
+      createService();
+
+      httpMock.expectOne(API_URL).flush({ message: 'Server error' }, serverError);
+
+      expect(consoleSpy).toHaveBeenCalledWith('Load invitations error', jasmine.anything());
     });
 
   });
