@@ -270,6 +270,31 @@ describe('NotificationBellComponent', () => {
       expect(getCards()).toHaveSize(1);
     });
 
+    it('should render the vehicle name of every invitation', () => {
+      setPending('1', '2');
+      openPanel();
+
+      const names = Array.from(getVehicleNames()).map(name => name.textContent?.trim());
+
+      expect(names).toEqual(['Vehicle 1', 'Vehicle 2']);
+    });
+
+    it('should render every card inside a list item', () => {
+      setPending('1', '2');
+      openPanel();
+
+      expect(getListItems()).toHaveSize(2);
+    });
+
+    it('should show the empty state when the last invitation disappears while the panel is open', () => {
+      setPending('1');
+      openPanel();
+
+      setPending();
+
+      expect(getEmptyMessage()?.textContent?.trim()).toBe(component.notificationBellMsg.emptyState);
+    });
+
   });
 
   describe('answering an invitation', () => {
