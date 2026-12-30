@@ -534,6 +534,26 @@ describe('InvitationService', () => {
       expect(service.invitations()).toEqual([secondInvitation]);
     });
 
+    it('should decrease the pending count after declining', () => {
+      const service = createServiceWithInvitations();
+
+      service.declineInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/decline`).flush({ ...firstInvitation, status: InvitationStatus.Declined });
+
+      expect(service.pendingCount()).toBe(1);
+    });
+
+    it('should log the error when the request fails', () => {
+      const consoleSpy = spyOn(console, 'error');
+      const service = createServiceWithInvitations();
+
+      service.declineInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/decline`).flush({ message: 'Server error' }, serverError);
+
+      expect(consoleSpy).toHaveBeenCalledTimes(1);
+      expect(service.invitations()).toEqual(pendingInvitations);
+    });
+
   });
 
   describe('declineInvitation (mock)', () => {
@@ -574,6 +594,25 @@ describe('InvitationService', () => {
       service.declineInvitation('non-existent-id');
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
+    });
+
+    it('should keep the other invitations', () => {
+      const service = createService();
+
+      service.declineInvitation(mockInvitation._id);
+
+      expect(service.invitations()).toEqual(
+        MOCK_INVITATIONS.filter(invitation => invitation._id !== mockInvitation._id)
+      );
+    });
+
+    it('should not modify the mock invitations data', () => {
+      const originalLength = MOCK_INVITATIONS.length;
+      const service = createService();
+
+      service.declineInvitation(mockInvitation._id);
+
+      expect(MOCK_INVITATIONS).toHaveSize(originalLength);
     });
 
   });
