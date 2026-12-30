@@ -124,6 +124,13 @@ describe('NotificationBellComponent', () => {
       expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(0));
     });
 
+    it('should update the pending count when the invitations change', () => {
+      setPending('1');
+      setPending('1', '2');
+
+      expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(2));
+    });
+
   });
 
   describe('panel toggle', () => {
