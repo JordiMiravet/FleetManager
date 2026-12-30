@@ -227,6 +227,14 @@ describe('InvitationCardComponent', () => {
       expect(getDeclineIcon()?.getAttribute('aria-hidden')).toBe('true');
     });
 
+    it('should update the aria messages when the invitation changes', () => {
+      fixture.componentRef.setInput('invitation', otherInvitation);
+      fixture.detectChanges();
+
+      expect(getButtonAccept()?.getAttribute('aria-label')).toBe(component.invitationCardMsg.aria.accept('Audi RS6'));
+      expect(getButtonDecline()?.getAttribute('aria-label')).toBe(component.invitationCardMsg.aria.decline('Audi RS6'));
+    });
+
   });
 
 });
