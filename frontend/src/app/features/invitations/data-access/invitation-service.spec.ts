@@ -360,6 +360,25 @@ describe('InvitationService', () => {
       expect(vehicleServiceMock.loadVehicles).not.toHaveBeenCalled();
     });
 
+    it('should decrease the pending count after accepting', () => {
+      const service = createServiceWithInvitations();
+
+      service.acceptInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/accept`).flush({ ...firstInvitation, status: InvitationStatus.Accepted });
+
+      expect(service.pendingCount()).toBe(1);
+    });
+
+    it('should log the error when the invitation no longer exists', () => {
+      const consoleSpy = spyOn(console, 'error');
+      const service = createServiceWithInvitations();
+
+      service.acceptInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/accept`).flush({ message: 'Invitation not found' }, notFoundError);
+
+      expect(consoleSpy).toHaveBeenCalledTimes(1);
+    });
+
   });
 
   describe('acceptInvitation (mock)', () => {
@@ -421,6 +440,35 @@ describe('InvitationService', () => {
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
       expect(vehicleServiceMock.vehicles()).toEqual([]);
+    });
+
+    it('should not add the vehicle twice when the invitation is accepted twice', () => {
+      const service = createService();
+
+      service.acceptInvitation(mockInvitation._id);
+      service.acceptInvitation(mockInvitation._id);
+
+      expect(vehicleServiceMock.vehicles()).toHaveSize(1);
+    });
+
+    it('should use the mock user when there is no current user', () => {
+      authServiceMock.user.set(null);
+      const service = createService();
+
+      service.acceptInvitation(mockInvitation._id);
+
+      expect(vehicleServiceMock.vehicles()[0].users).toEqual([
+        { userId: 'mock-user', email: mockInvitation.invitedEmail },
+      ]);
+    });
+
+    it('should not modify the mock invitations data', () => {
+      const originalLength = MOCK_INVITATIONS.length;
+      const service = createService();
+
+      service.acceptInvitation(mockInvitation._id);
+
+      expect(MOCK_INVITATIONS).toHaveSize(originalLength);
     });
 
   });
