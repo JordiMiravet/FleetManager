@@ -115,11 +115,11 @@ describe('NotificationBellComponent', () => {
     it('should mention the pending count when there are pending invitations', () => {
       setPending('1');
 
-      expect(getButton().getAttribute('aria-label')).toContain('1 pending');
+      expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(1));
     });
 
     it('should not mention the pending count when there are no pending invitations', () => {
-      expect(getButton().getAttribute('aria-label')).not.toContain('pending');
+      expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(0));
     });
 
   });
@@ -147,7 +147,7 @@ describe('NotificationBellComponent', () => {
       openPanel();
 
       const dropdown = fixture.debugElement.query(By.css('app-notification-dropdown'));
-      dropdown.componentInstance.panelClose.emit();
+      dropdown.triggerEventHandler('panelClose');
       fixture.detectChanges();
 
       expect(getDropdown()).toBeNull();
@@ -175,7 +175,7 @@ describe('NotificationBellComponent', () => {
     it('should show the empty state when there are no pending invitations', () => {
       openPanel();
 
-      expect(getEmptyMessage()?.textContent?.trim()).toBe('No pending invitations');
+      expect(getEmptyMessage()?.textContent?.trim()).toBe(component.notificationBellMsg.emptyState);
     });
 
     it('should not show the empty state when there are pending invitations', () => {
