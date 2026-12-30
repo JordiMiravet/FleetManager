@@ -168,6 +168,25 @@ describe('InvitationService', () => {
       expect(service.invitations()).toEqual([secondInvitation]);
     });
 
+    it('should reload the invitations when loadInvitations is called', () => {
+      const service = createServiceWithInvitations([firstInvitation]);
+
+      service.loadInvitations();
+      httpMock.expectOne(API_URL).flush([secondInvitation]);
+
+      expect(service.invitations()).toEqual([secondInvitation]);
+    });
+
+    it('should not reload the invitations when the logged state does not change', () => {
+      const service = createServiceWithInvitations();
+
+      authServiceMock.isLogged.set(true);
+      TestBed.tick();
+
+      expect(httpMock.match(API_URL)).toHaveSize(0);
+      expect(service.invitations()).toEqual(pendingInvitations);
+    });
+
   });
 
   describe('loading invitations (mock)', () => {
@@ -179,6 +198,27 @@ describe('InvitationService', () => {
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
       expect(httpMock.match(API_URL)).toHaveSize(0);
+    });
+
+    it('should load the mock invitations when the user logs in', () => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      authServiceMock.isLogged.set(false);
+      const service = createService();
+
+      authServiceMock.isLogged.set(true);
+      TestBed.tick();
+
+      expect(service.invitations()).toEqual(MOCK_INVITATIONS);
+    });
+
+    it('should clear the mock invitations when the user logs out', () => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      const service = createService();
+
+      authServiceMock.isLogged.set(false);
+      TestBed.tick();
+
+      expect(service.invitations()).toEqual([]);
     });
 
   });
