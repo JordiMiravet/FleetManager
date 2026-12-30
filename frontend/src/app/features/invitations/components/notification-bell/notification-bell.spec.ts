@@ -40,6 +40,8 @@ describe('NotificationBellComponent', () => {
   const getEmptyMessage = (): HTMLElement | null => fixture.nativeElement.querySelector('.notification-dropdown__empty');
   const getAcceptButtons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__button--accept');
   const getDeclineButtons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__button--decline');
+  const getVehicleNames = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__vehicle-name');
+  const getListItems = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.notification-bell__list li');
 
   const setPending = (...ids: string[]): void => {
     pendingInvitationsSignal.set(ids.map(id => buildInvitation(id)));
@@ -115,11 +117,18 @@ describe('NotificationBellComponent', () => {
     it('should mention the pending count when there are pending invitations', () => {
       setPending('1');
 
-      expect(getButton().getAttribute('aria-label')).toContain('1 pending');
+      expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(1));
     });
 
     it('should not mention the pending count when there are no pending invitations', () => {
-      expect(getButton().getAttribute('aria-label')).not.toContain('pending');
+      expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(0));
+    });
+
+    it('should update the pending count when the invitations change', () => {
+      setPending('1');
+      setPending('1', '2');
+
+      expect(getButton().getAttribute('aria-label')).toBe(component.notificationBellMsg.aria.button(2));
     });
 
   });
@@ -147,7 +156,7 @@ describe('NotificationBellComponent', () => {
       openPanel();
 
       const dropdown = fixture.debugElement.query(By.css('app-notification-dropdown'));
-      dropdown.componentInstance.panelClose.emit();
+      dropdown.triggerEventHandler('panelClose');
       fixture.detectChanges();
 
       expect(getDropdown()).toBeNull();
@@ -159,6 +168,84 @@ describe('NotificationBellComponent', () => {
       openPanel();
 
       expect(getButton().getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('should close the dropdown when Escape is pressed', () => {
+      openPanel();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+
+      expect(getDropdown()).toBeNull();
+    });
+
+    it('should close the dropdown when the backdrop is clicked', () => {
+      openPanel();
+
+      const backdrop: HTMLElement = fixture.nativeElement.querySelector('.notification-dropdown__backdrop');
+      backdrop.click();
+      fixture.detectChanges();
+
+      expect(getDropdown()).toBeNull();
+    });
+
+    it('should keep the dropdown open when clicking inside the panel', () => {
+      openPanel();
+
+      const panel: HTMLElement = fixture.nativeElement.querySelector('.notification-dropdown');
+      panel.click();
+      fixture.detectChanges();
+
+      expect(getDropdown()).not.toBeNull();
+    });
+
+    it('should set aria-expanded to false after closing the panel', () => {
+      openPanel();
+      openPanel();
+
+      expect(getButton().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should render the dropdown again when the panel is reopened', () => {
+      openPanel();
+      openPanel();
+      openPanel();
+
+      expect(getDropdown()).not.toBeNull();
+    });
+
+    it('should render the bell as a button', () => {
+      expect(getButton().getAttribute('type')).toBe('button');
+    });
+
+  });
+
+  describe('component methods', () => {
+
+    it('should open the panel when togglePanel is called', () => {
+      component.togglePanel();
+
+      expect(component.isPanelOpen()).toBeTrue();
+    });
+
+    it('should close the panel when closePanel is called', () => {
+      component.isPanelOpen.set(true);
+
+      component.closePanel();
+
+      expect(component.isPanelOpen()).toBeFalse();
+    });
+
+    it('should delegate acceptInvitation to the invitation service', () => {
+      component.acceptInvitation('7');
+
+      expect(invitationServiceMock.acceptInvitation).toHaveBeenCalledOnceWith('7');
+    });
+
+    it('should delegate declineInvitation to the invitation service', () => {
+      component.declineInvitation('7');
+
+      expect(invitationServiceMock.declineInvitation).toHaveBeenCalledOnceWith('7');
     });
 
   });
@@ -175,7 +262,7 @@ describe('NotificationBellComponent', () => {
     it('should show the empty state when there are no pending invitations', () => {
       openPanel();
 
-      expect(getEmptyMessage()?.textContent?.trim()).toBe('No pending invitations');
+      expect(getEmptyMessage()?.textContent?.trim()).toBe(component.notificationBellMsg.emptyState);
     });
 
     it('should not show the empty state when there are pending invitations', () => {
@@ -192,6 +279,31 @@ describe('NotificationBellComponent', () => {
       setPending('2');
 
       expect(getCards()).toHaveSize(1);
+    });
+
+    it('should render the vehicle name of every invitation', () => {
+      setPending('1', '2');
+      openPanel();
+
+      const names = Array.from(getVehicleNames()).map(name => name.textContent?.trim());
+
+      expect(names).toEqual(['Vehicle 1', 'Vehicle 2']);
+    });
+
+    it('should render every card inside a list item', () => {
+      setPending('1', '2');
+      openPanel();
+
+      expect(getListItems()).toHaveSize(2);
+    });
+
+    it('should show the empty state when the last invitation disappears while the panel is open', () => {
+      setPending('1');
+      openPanel();
+
+      setPending();
+
+      expect(getEmptyMessage()?.textContent?.trim()).toBe(component.notificationBellMsg.emptyState);
     });
 
   });

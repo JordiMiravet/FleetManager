@@ -168,6 +168,25 @@ describe('InvitationService', () => {
       expect(service.invitations()).toEqual([secondInvitation]);
     });
 
+    it('should reload the invitations when loadInvitations is called', () => {
+      const service = createServiceWithInvitations([firstInvitation]);
+
+      service.loadInvitations();
+      httpMock.expectOne(API_URL).flush([secondInvitation]);
+
+      expect(service.invitations()).toEqual([secondInvitation]);
+    });
+
+    it('should not reload the invitations when the logged state does not change', () => {
+      const service = createServiceWithInvitations();
+
+      authServiceMock.isLogged.set(true);
+      TestBed.tick();
+
+      expect(httpMock.match(API_URL)).toHaveSize(0);
+      expect(service.invitations()).toEqual(pendingInvitations);
+    });
+
   });
 
   describe('loading invitations (mock)', () => {
@@ -178,15 +197,38 @@ describe('InvitationService', () => {
       const service = createService();
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
-      httpMock.expectNone(API_URL);
+      expect(httpMock.match(API_URL)).toHaveSize(0);
+    });
+
+    it('should load the mock invitations when the user logs in', () => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      authServiceMock.isLogged.set(false);
+      const service = createService();
+
+      authServiceMock.isLogged.set(true);
+      TestBed.tick();
+
+      expect(service.invitations()).toEqual(MOCK_INVITATIONS);
+    });
+
+    it('should clear the mock invitations when the user logs out', () => {
+      dataSourceServiceMock.isMock.and.returnValue(true);
+      const service = createService();
+
+      authServiceMock.isLogged.set(false);
+      TestBed.tick();
+
+      expect(service.invitations()).toEqual([]);
     });
 
   });
 
   describe('loading invitations (fallback on API failure)', () => {
 
+    let consoleSpy: jasmine.Spy;
+
     beforeEach(() => {
-      spyOn(console, 'error');
+      consoleSpy = spyOn(console, 'error');
     });
 
     it('should call reportApiFailure when the backend request fails', () => {
@@ -203,6 +245,14 @@ describe('InvitationService', () => {
       httpMock.expectOne(API_URL).flush({ message: 'Server error' }, serverError);
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
+    });
+
+    it('should log the error when the backend request fails', () => {
+      createService();
+
+      httpMock.expectOne(API_URL).flush({ message: 'Server error' }, serverError);
+
+      expect(consoleSpy).toHaveBeenCalledWith('Load invitations error', jasmine.anything());
     });
 
   });
@@ -310,6 +360,25 @@ describe('InvitationService', () => {
       expect(vehicleServiceMock.loadVehicles).not.toHaveBeenCalled();
     });
 
+    it('should decrease the pending count after accepting', () => {
+      const service = createServiceWithInvitations();
+
+      service.acceptInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/accept`).flush({ ...firstInvitation, status: InvitationStatus.Accepted });
+
+      expect(service.pendingCount()).toBe(1);
+    });
+
+    it('should log the error when the invitation no longer exists', () => {
+      const consoleSpy = spyOn(console, 'error');
+      const service = createServiceWithInvitations();
+
+      service.acceptInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/accept`).flush({ message: 'Invitation not found' }, notFoundError);
+
+      expect(consoleSpy).toHaveBeenCalledTimes(1);
+    });
+
   });
 
   describe('acceptInvitation (mock)', () => {
@@ -371,6 +440,35 @@ describe('InvitationService', () => {
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
       expect(vehicleServiceMock.vehicles()).toEqual([]);
+    });
+
+    it('should not add the vehicle twice when the invitation is accepted twice', () => {
+      const service = createService();
+
+      service.acceptInvitation(mockInvitation._id);
+      service.acceptInvitation(mockInvitation._id);
+
+      expect(vehicleServiceMock.vehicles()).toHaveSize(1);
+    });
+
+    it('should use the mock user when there is no current user', () => {
+      authServiceMock.user.set(null);
+      const service = createService();
+
+      service.acceptInvitation(mockInvitation._id);
+
+      expect(vehicleServiceMock.vehicles()[0].users).toEqual([
+        { userId: 'mock-user', email: mockInvitation.invitedEmail },
+      ]);
+    });
+
+    it('should not modify the mock invitations data', () => {
+      const originalLength = MOCK_INVITATIONS.length;
+      const service = createService();
+
+      service.acceptInvitation(mockInvitation._id);
+
+      expect(MOCK_INVITATIONS).toHaveSize(originalLength);
     });
 
   });
@@ -436,6 +534,26 @@ describe('InvitationService', () => {
       expect(service.invitations()).toEqual([secondInvitation]);
     });
 
+    it('should decrease the pending count after declining', () => {
+      const service = createServiceWithInvitations();
+
+      service.declineInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/decline`).flush({ ...firstInvitation, status: InvitationStatus.Declined });
+
+      expect(service.pendingCount()).toBe(1);
+    });
+
+    it('should log the error when the request fails', () => {
+      const consoleSpy = spyOn(console, 'error');
+      const service = createServiceWithInvitations();
+
+      service.declineInvitation('1');
+      httpMock.expectOne(`${API_URL}/1/decline`).flush({ message: 'Server error' }, serverError);
+
+      expect(consoleSpy).toHaveBeenCalledTimes(1);
+      expect(service.invitations()).toEqual(pendingInvitations);
+    });
+
   });
 
   describe('declineInvitation (mock)', () => {
@@ -476,6 +594,25 @@ describe('InvitationService', () => {
       service.declineInvitation('non-existent-id');
 
       expect(service.invitations()).toEqual(MOCK_INVITATIONS);
+    });
+
+    it('should keep the other invitations', () => {
+      const service = createService();
+
+      service.declineInvitation(mockInvitation._id);
+
+      expect(service.invitations()).toEqual(
+        MOCK_INVITATIONS.filter(invitation => invitation._id !== mockInvitation._id)
+      );
+    });
+
+    it('should not modify the mock invitations data', () => {
+      const originalLength = MOCK_INVITATIONS.length;
+      const service = createService();
+
+      service.declineInvitation(mockInvitation._id);
+
+      expect(MOCK_INVITATIONS).toHaveSize(originalLength);
     });
 
   });
