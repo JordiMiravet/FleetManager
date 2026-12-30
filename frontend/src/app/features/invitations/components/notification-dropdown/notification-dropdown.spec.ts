@@ -67,11 +67,11 @@ describe('NotificationDropdownComponent', () => {
 
     it('should emit close when the backdrop is clicked', () => {
       fixture.detectChanges();
-      spyOn(component.panelClose, 'emit');
+      const closeSpy = spyOn(component.panelClose, 'emit');
 
       getBackdrop()?.click();
 
-      expect(component.panelClose.emit).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should hide the backdrop from assistive technologies', () => {
@@ -82,29 +82,29 @@ describe('NotificationDropdownComponent', () => {
 
     it('should emit close when Escape is pressed', () => {
       fixture.detectChanges();
-      spyOn(component.panelClose, 'emit');
+      const closeSpy = spyOn(component.panelClose, 'emit');
 
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
-      expect(component.panelClose.emit).toHaveBeenCalled();
+      expect(closeSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should not emit close when a key other than Escape is pressed', () => {
       fixture.detectChanges();
-      spyOn(component.panelClose, 'emit');
+      const closeSpy = spyOn(component.panelClose, 'emit');
 
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
 
-      expect(component.panelClose.emit).not.toHaveBeenCalled();
+      expect(closeSpy).not.toHaveBeenCalled();
     });
 
     it('should not emit close when clicking inside the panel content', () => {
       fixture.detectChanges();
-      spyOn(component.panelClose, 'emit');
+      const closeSpy = spyOn(component.panelClose, 'emit');
 
       getPanel()?.click();
 
-      expect(component.panelClose.emit).not.toHaveBeenCalled();
+      expect(closeSpy).not.toHaveBeenCalled();
     });
 
   });
