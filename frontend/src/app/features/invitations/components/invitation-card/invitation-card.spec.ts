@@ -128,6 +128,58 @@ describe('InvitationCardComponent', () => {
       expect(declineSpy).not.toHaveBeenCalled();
     });
 
+    it('should not emit accept when Decline is clicked', () => {
+      const acceptSpy = spyOn(component.accept, 'emit');
+
+      getButtonDecline()?.click();
+
+      expect(acceptSpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit accept once per click', () => {
+      const acceptSpy = spyOn(component.accept, 'emit');
+
+      getButtonAccept()?.click();
+      getButtonAccept()?.click();
+
+      expect(acceptSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should emit decline once per click', () => {
+      const declineSpy = spyOn(component.decline, 'emit');
+
+      getButtonDecline()?.click();
+      getButtonDecline()?.click();
+
+      expect(declineSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should emit accept when onAccept is called', () => {
+      const acceptSpy = spyOn(component.accept, 'emit');
+
+      component.onAccept();
+
+      expect(acceptSpy).toHaveBeenCalledOnceWith('inv-1');
+    });
+
+    it('should emit decline when onDecline is called', () => {
+      const declineSpy = spyOn(component.decline, 'emit');
+
+      component.onDecline();
+
+      expect(declineSpy).toHaveBeenCalledOnceWith('inv-1');
+    });
+
+    it('should emit the id of the new invitation when the input changes', () => {
+      const acceptSpy = spyOn(component.accept, 'emit');
+      fixture.componentRef.setInput('invitation', otherInvitation);
+      fixture.detectChanges();
+
+      getButtonAccept()?.click();
+
+      expect(acceptSpy).toHaveBeenCalledOnceWith('inv-2');
+    });
+
   });
 
   describe('accessibility', () => {
