@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { InvitationCardComponent } from './invitation-card';
 import { VehicleInvitation } from '../../models/invitation';
 import { InvitationStatus } from '../../enums/invitation-status.enum';
-import { InvitationMessagesService } from '../../i18n/invitation-messages-service';
 
 describe('InvitationCardComponent', () => {
   let component: InvitationCardComponent;
@@ -63,9 +62,7 @@ describe('InvitationCardComponent', () => {
     });
 
     it('should display the owner label', () => {
-      const messages = TestBed.inject(InvitationMessagesService).invitationCard;
-
-      expect(getOwnerLabel()?.textContent).toContain(messages.labels.owner);
+      expect(getOwnerLabel()?.textContent).toContain(component.invitationCardMsg.labels.owner);
     });
 
     it('should display the invitation date', () => {
@@ -79,7 +76,7 @@ describe('InvitationCardComponent', () => {
 
     it('should render an Accept button', () => {
       expect(getButtonAccept()).not.toBeNull();
-      expect(getButtonAccept()?.textContent).toContain('Accept');
+      expect(getButtonAccept()?.textContent).toContain(component.invitationCardMsg.buttons.accept);
     });
 
     it('should render Accept as a button', () => {
@@ -88,7 +85,7 @@ describe('InvitationCardComponent', () => {
 
     it('should render a Decline button', () => {
       expect(getButtonDecline()).not.toBeNull();
-      expect(getButtonDecline()?.textContent).toContain('Decline');
+      expect(getButtonDecline()?.textContent).toContain(component.invitationCardMsg.buttons.decline);
     });
 
     it('should render Decline as a button', () => {
@@ -100,27 +97,27 @@ describe('InvitationCardComponent', () => {
   describe('actions', () => {
 
     it('should emit accept with the invitation id when Accept is clicked', () => {
-      spyOn(component.accept, 'emit');
+      const acceptSpy = spyOn(component.accept, 'emit');
 
       getButtonAccept()?.click();
 
-      expect(component.accept.emit).toHaveBeenCalledWith('inv-1');
+      expect(acceptSpy).toHaveBeenCalledOnceWith('inv-1');
     });
 
     it('should emit decline with the invitation id when Decline is clicked', () => {
-      spyOn(component.decline, 'emit');
+      const declineSpy = spyOn(component.decline, 'emit');
 
       getButtonDecline()?.click();
 
-      expect(component.decline.emit).toHaveBeenCalledWith('inv-1');
+      expect(declineSpy).toHaveBeenCalledOnceWith('inv-1');
     });
 
     it('should not emit decline when Accept is clicked', () => {
-      spyOn(component.decline, 'emit');
+      const declineSpy = spyOn(component.decline, 'emit');
 
       getButtonAccept()?.click();
 
-      expect(component.decline.emit).not.toHaveBeenCalled();
+      expect(declineSpy).not.toHaveBeenCalled();
     });
 
   });
@@ -128,9 +125,7 @@ describe('InvitationCardComponent', () => {
   describe('accessibility', () => {
 
     it('should use the accept aria message with the vehicle name on Accept', () => {
-      const messages = TestBed.inject(InvitationMessagesService).invitationCard;
-
-      expect(getButtonAccept()?.getAttribute('aria-label')).toBe(messages.aria.accept('Ferrari LaFerrari'));
+      expect(getButtonAccept()?.getAttribute('aria-label')).toBe(component.invitationCardMsg.aria.accept('Ferrari LaFerrari'));
     });
 
     it('should hide the Accept icon from assistive technologies', () => {
@@ -138,9 +133,7 @@ describe('InvitationCardComponent', () => {
     });
 
     it('should use the decline aria message with the vehicle name on Decline', () => {
-      const messages = TestBed.inject(InvitationMessagesService).invitationCard;
-
-      expect(getButtonDecline()?.getAttribute('aria-label')).toBe(messages.aria.decline('Ferrari LaFerrari'));
+      expect(getButtonDecline()?.getAttribute('aria-label')).toBe(component.invitationCardMsg.aria.decline('Ferrari LaFerrari'));
     });
 
     it('should hide the Decline icon from assistive technologies', () => {
