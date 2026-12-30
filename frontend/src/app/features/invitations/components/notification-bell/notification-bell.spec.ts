@@ -40,6 +40,8 @@ describe('NotificationBellComponent', () => {
   const getEmptyMessage = (): HTMLElement | null => fixture.nativeElement.querySelector('.notification-dropdown__empty');
   const getAcceptButtons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__button--accept');
   const getDeclineButtons = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__button--decline');
+  const getVehicleNames = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.invitation-card__vehicle-name');
+  const getListItems = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('.notification-bell__list li');
 
   const setPending = (...ids: string[]): void => {
     pendingInvitationsSignal.set(ids.map(id => buildInvitation(id)));
