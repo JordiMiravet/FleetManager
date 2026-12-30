@@ -36,6 +36,17 @@ describe('NotificationDropdownComponent', () => {
 
   });
 
+  describe('rendering', () => {
+
+    it('should render the backdrop and the panel as a section', () => {
+      fixture.detectChanges();
+
+      expect(getBackdrop()).not.toBeNull();
+      expect(getPanel()?.tagName).toBe('SECTION');
+    });
+
+  });
+
   describe('empty state', () => {
 
     it('should show the empty message by default', () => {
