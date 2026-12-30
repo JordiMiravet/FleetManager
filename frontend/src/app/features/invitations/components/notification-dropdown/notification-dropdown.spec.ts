@@ -24,6 +24,18 @@ describe('NotificationDropdownComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('default inputs', () => {
+
+    it('should be empty by default', () => {
+      expect(component.isEmpty()).toBeTrue();
+    });
+
+    it('should have a default empty message', () => {
+      expect(component.emptyMessage()).toBe('Nothing to show here');
+    });
+
+  });
+
   describe('empty state', () => {
 
     it('should show the empty message by default', () => {
