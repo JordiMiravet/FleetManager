@@ -207,6 +207,36 @@ describe('NotificationBellComponent', () => {
 
   });
 
+  describe('component methods', () => {
+
+    it('should open the panel when togglePanel is called', () => {
+      component.togglePanel();
+
+      expect(component.isPanelOpen()).toBeTrue();
+    });
+
+    it('should close the panel when closePanel is called', () => {
+      component.isPanelOpen.set(true);
+
+      component.closePanel();
+
+      expect(component.isPanelOpen()).toBeFalse();
+    });
+
+    it('should delegate acceptInvitation to the invitation service', () => {
+      component.acceptInvitation('7');
+
+      expect(invitationServiceMock.acceptInvitation).toHaveBeenCalledOnceWith('7');
+    });
+
+    it('should delegate declineInvitation to the invitation service', () => {
+      component.declineInvitation('7');
+
+      expect(invitationServiceMock.declineInvitation).toHaveBeenCalledOnceWith('7');
+    });
+
+  });
+
   describe('invitation list rendering', () => {
 
     it('should render one card per pending invitation', () => {
