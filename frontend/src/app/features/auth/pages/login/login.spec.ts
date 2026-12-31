@@ -208,18 +208,13 @@ describe('LoginPageComponent', () => {
     });
 
     it('should navigate to home on successful login', async () => {
-      const router = TestBed.inject(Router);
-      const navigateSpy = spyOn(router, 'navigate');
-
       component.formLogin.get('email')?.setValue(validCredentials.email);
       component.formLogin.get('password')?.setValue(validCredentials.password);
 
-      const mockUserCredential = {} as UserCredential;
-      loginSpy.and.returnValue(Promise.resolve(mockUserCredential));
+      component.onSubmit();
+      await loginSpy.calls.mostRecent().returnValue;
 
-      await component.onSubmit();
-
-      expect(navigateSpy).toHaveBeenCalledWith(['']);
+      expect(navigateSpy).toHaveBeenCalledOnceWith(['']);
     });
 
     it('should mark all fields as touched when form is invalid', () => {
