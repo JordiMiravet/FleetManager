@@ -1,6 +1,7 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { UserCredential } from '@angular/fire/auth';
 import { provideRouter, Router } from '@angular/router';
+import { FormControl } from '@angular/forms';
 
 import { RegisterPageComponent } from './register';
 import { AuthService } from '../../data-access/auth-service';
@@ -394,6 +395,99 @@ describe('RegisterPageComponent', () => {
       component.onSubmit();
 
       expect(registerSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call authService.register when the submit button is clicked with a valid form', () => {
+      fillForm();
+      fixture.detectChanges();
+
+      getSubmitButton().click();
+
+      expect(registerSpy).toHaveBeenCalledOnceWith(validCredentials);
+    });
+
+    it('should send the values typed in the inputs', () => {
+      const emailInput = getEmailInput();
+      const passwordInput = getPasswordInput();
+
+      emailInput.value = validCredentials.email;
+      emailInput.dispatchEvent(new Event('input'));
+      passwordInput.value = validCredentials.password;
+      passwordInput.dispatchEvent(new Event('input'));
+
+      getSubmitButton().click();
+
+      expect(registerSpy).toHaveBeenCalledOnceWith(validCredentials);
+    });
+
+    it('should show the field errors when the submit button is clicked with an empty form', () => {
+      getSubmitButton().click();
+      fixture.detectChanges();
+
+      expect(getEmailError().hidden).toBeFalse();
+      expect(getPasswordError().hidden).toBeFalse();
+    });
+
+    it('should not navigate when the form is invalid', () => {
+      component.onSubmit();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not set errorSubmit when register succeeds', async () => {
+      fillForm();
+
+      component.onSubmit();
+      await registerSpy.calls.mostRecent().returnValue;
+
+      expect(component.errorSubmit).toBe('');
+    });
+
+    it('should log the error when register fails', fakeAsync(() => {
+      const failure = new Error('Register failure');
+      registerSpy.and.returnValue(Promise.reject(failure));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+
+      expect(consoleSpy).toHaveBeenCalledOnceWith('Error:', failure);
+    }));
+
+    it('should set errorSubmit to invalidCredentials when the error has no code', fakeAsync(() => {
+      registerSpy.and.returnValue(Promise.reject(new Error('Register failure')));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+
+      expect(component.errorSubmit).toBe(component.formMsg.errors.invalidCredentials);
+    }));
+
+    it('should not navigate when register fails', fakeAsync(() => {
+      registerSpy.and.returnValue(Promise.reject({ code: 'auth/email-already-in-use' }));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should render the submit error when the email is already in use', fakeAsync(() => {
+      registerSpy.and.returnValue(Promise.reject({ code: 'auth/email-already-in-use' }));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+      fixture.detectChanges();
+
+      expect(getSubmitError().textContent).toContain(component.formMsg.errors.emailAlreadyExists);
+    }));
+
+    it('should expose the form controls', () => {
+      expect(component.formControls.email).toBe(component.formReg.controls['email'] as FormControl);
+      expect(component.formControls.password).toBe(component.formReg.controls['password'] as FormControl);
     });
 
   });
