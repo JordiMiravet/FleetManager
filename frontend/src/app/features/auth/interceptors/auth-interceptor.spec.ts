@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpHandlerFn, HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpHandlerFn, HttpHeaders, HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { firstValueFrom, of } from 'rxjs';
 import { Auth } from '@angular/fire/auth';
 
@@ -69,6 +69,73 @@ describe('authInterceptor', () => {
 
       expect(authMock.currentUser?.getIdToken).toHaveBeenCalled();
       expect(sentRequest().headers.get('Authorization')).toBe('Bearer test-token');
+    });
+
+    it('should request the token once per request', async () => {
+      authenticate();
+
+      await firstValueFrom(interceptor(request, next));
+
+      expect(authMock.currentUser?.getIdToken).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not modify the original request', async () => {
+      authenticate();
+
+      await firstValueFrom(interceptor(request, next));
+
+      expect(request.headers.has('Authorization')).toBeFalse();
+      expect(sentRequest()).not.toBe(request);
+    });
+
+    it('should keep the method, url, body and headers of the request', async () => {
+      authenticate();
+      const original = new HttpRequest('POST', '/vehicles', { name: 'Ferrari' }, {
+        headers: new HttpHeaders({ 'X-Custom': 'value' })
+      });
+
+      await firstValueFrom(interceptor(original, next));
+
+      expect(sentRequest().method).toBe('POST');
+      expect(sentRequest().url).toBe('/vehicles');
+      expect(sentRequest().body).toEqual({ name: 'Ferrari' });
+      expect(sentRequest().headers.get('X-Custom')).toBe('value');
+    });
+
+    it('should call the next handler once', async () => {
+      authenticate();
+
+      await firstValueFrom(interceptor(request, next));
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use a fresh token for every request', async () => {
+      authenticate('first-token');
+      await firstValueFrom(interceptor(request, next));
+
+      authMock.currentUser?.getIdToken.and.resolveTo('second-token');
+      await firstValueFrom(interceptor(request, next));
+
+      expect(next.calls.argsFor(0)[0].headers.get('Authorization')).toBe('Bearer first-token');
+      expect(next.calls.argsFor(1)[0].headers.get('Authorization')).toBe('Bearer second-token');
+    });
+
+    it('should emit the response of the next handler', async () => {
+      authenticate();
+
+      const result = await firstValueFrom(interceptor(request, next));
+
+      expect(result).toBe(response);
+    });
+
+    it('should propagate the error and not call the next handler when the token fails', async () => {
+      authMock.currentUser = {
+        getIdToken: jasmine.createSpy('getIdToken').and.rejectWith(new Error('Token failure'))
+      };
+
+      await expectAsync(firstValueFrom(interceptor(request, next))).toBeRejectedWithError('Token failure');
+      expect(next).not.toHaveBeenCalled();
     });
 
   });
