@@ -56,6 +56,18 @@ describe('AuthService', () => {
 
   });
 
+  describe('Readonly state', () => {
+
+    it('should not expose a setter for the user', () => {
+      expect('set' in service.user).toBeFalse();
+    });
+
+    it('should not expose a setter for isLogged', () => {
+      expect('set' in service.isLogged).toBeFalse();
+    });
+
+  });
+
   describe('Auth state reactions', () => {
 
     it('should expose the user received from the auth state', () => {
