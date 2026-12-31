@@ -23,6 +23,11 @@ describe('RegisterPageComponent', () => {
   const getEmailError = (): HTMLElement => fixture.nativeElement.querySelector('#register-email-error');
   const getPasswordError = (): HTMLElement => fixture.nativeElement.querySelector('#register-password-error');
   const getSubmitError = (): HTMLElement => fixture.nativeElement.querySelector('.form__error--submit');
+  const getEmailInput = (): HTMLInputElement => fixture.nativeElement.querySelector('#emailRegister');
+  const getPasswordInput = (): HTMLInputElement => fixture.nativeElement.querySelector('#passwordRegister');
+  const getLegend = (): HTMLElement => fixture.nativeElement.querySelector('.form__legend');
+  const getLoginLink = (): HTMLAnchorElement => fixture.nativeElement.querySelector('.auth__link');
+  const getNote = (): HTMLElement => fixture.nativeElement.querySelector('.auth__note');
 
   beforeEach(async () => {
     registerSpy = jasmine.createSpy('register').and.resolveTo(userCredentialMock);
