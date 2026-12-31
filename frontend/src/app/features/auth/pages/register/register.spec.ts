@@ -203,7 +203,7 @@ describe('RegisterPageComponent', () => {
       expect(component.formReg.valid).toBeTrue();
 
       component.onSubmit();
-      expect(registerSpy).toHaveBeenCalledWith(validCredentials);
+      expect(registerSpy).toHaveBeenCalledOnceWith(validCredentials);
     });
 
     it('should navigate to home on successful register', async () => {
@@ -230,7 +230,7 @@ describe('RegisterPageComponent', () => {
       component.formReg.get('password')?.setValue('');
 
       expect(component.formReg.invalid).toBeTrue();
-      component.onSubmit();
+      expect(() => component.onSubmit()).not.toThrow();
     });
 
     it('should set errorSubmit to emailAlreadyExists when email is already in use', fakeAsync(() => {
