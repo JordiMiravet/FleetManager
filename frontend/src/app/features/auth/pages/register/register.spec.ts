@@ -207,18 +207,13 @@ describe('RegisterPageComponent', () => {
     });
 
     it('should navigate to home on successful register', async () => {
-      const router = TestBed.inject(Router);
-      const navigateSpy = spyOn(router, 'navigate');
-
       component.formReg.get('email')?.setValue(validCredentials.email);
       component.formReg.get('password')?.setValue(validCredentials.password);
 
-      const mockUserCredential = {} as UserCredential;
-      registerSpy.and.returnValue(Promise.resolve(mockUserCredential));
+      component.onSubmit();
+      await registerSpy.calls.mostRecent().returnValue;
 
-      await component.onSubmit();
-
-      expect(navigateSpy).toHaveBeenCalledWith(['']);
+      expect(navigateSpy).toHaveBeenCalledOnceWith(['']);
     });
 
     it('should mark all fields as touched when form is invalid', () => {
