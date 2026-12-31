@@ -95,4 +95,47 @@ describe('AuthService', () => {
 
   });
 
+  describe('Auth actions', () => {
+
+    const credentials = {
+      email: 'IHateTestsXD@hotmail.com',
+      password: '123456'
+    };
+
+    it('register should return a promise', async () => {
+      const result = TestBed.runInInjectionContext(() => service.register(credentials));
+
+      expect(typeof result.then).toBe('function');
+      await result.catch(() => undefined);
+    });
+
+    it('login should return a promise', async () => {
+      const result = TestBed.runInInjectionContext(() => service.login(credentials));
+
+      expect(typeof result.then).toBe('function');
+      await result.catch(() => undefined);
+    });
+
+    it('logout should call signOut', async () => {
+      await TestBed.runInInjectionContext(() => service.logout());
+
+      expect(authMock.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('logout should resolve when signOut resolves', async () => {
+      const result = TestBed.runInInjectionContext(() => service.logout());
+
+      await expectAsync(result).toBeResolved();
+    });
+
+    it('logout should reject when signOut fails', async () => {
+      authMock.signOut.and.rejectWith(new Error('Sign out failure'));
+
+      const result = TestBed.runInInjectionContext(() => service.logout());
+
+      await expectAsync(result).toBeRejectedWithError('Sign out failure');
+    });
+
+  });
+
 });
