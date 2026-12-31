@@ -46,6 +46,18 @@ describe('authInterceptor', () => {
       expect(next).toHaveBeenCalledOnceWith(request);
     });
 
+    it('should not add the authorization header', async () => {
+      await firstValueFrom(interceptor(request, next));
+
+      expect(sentRequest().headers.has('Authorization')).toBeFalse();
+    });
+
+    it('should emit the response of the next handler', async () => {
+      const result = await firstValueFrom(interceptor(request, next));
+
+      expect(result).toBe(response);
+    });
+
   });
 
   describe('When user is authenticated', () => {
