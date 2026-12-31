@@ -204,7 +204,7 @@ describe('LoginPageComponent', () => {
       expect(component.formLogin.valid).toBeTrue();
 
       component.onSubmit();
-      expect(loginSpy).toHaveBeenCalledWith(validCredentials);
+      expect(loginSpy).toHaveBeenCalledOnceWith(validCredentials);
     });
 
     it('should navigate to home on successful login', async () => {
@@ -231,7 +231,7 @@ describe('LoginPageComponent', () => {
       component.formLogin.get('password')?.setValue('');
 
       expect(component.formLogin.invalid).toBeTrue();
-      component.onSubmit();
+      expect(() => component.onSubmit()).not.toThrow();
     });
 
     it('should set errorSubmit when login fails', fakeAsync(() => {
