@@ -121,6 +121,40 @@ describe('RegisterPageComponent', () => {
       expect(passwordControl?.errors?.['required']).toBeTrue();
     });
 
+    it('should mark the form as valid with a valid email and password', () => {
+      component.formReg.setValue(validCredentials);
+
+      expect(component.formReg.valid).toBeTrue();
+    });
+
+    it('should accept a password with exactly 6 characters', () => {
+      const passwordControl = component.formReg.get('password');
+
+      passwordControl?.setValue('123456');
+
+      expect(passwordControl?.valid).toBeTrue();
+    });
+
+    ['plainaddress', '@example.com', 'user@', 'user@example', 'user@ex.com', 'user@example.c'].forEach(email => {
+      it(`should mark "${email}" as an invalid email`, () => {
+        const emailControl = component.formReg.get('email');
+
+        emailControl?.setValue(email);
+
+        expect(emailControl?.invalid).toBeTrue();
+      });
+    });
+
+    ['user@example.com', 'user.name@example.org', 'user_name-1@domain.es'].forEach(email => {
+      it(`should mark "${email}" as a valid email`, () => {
+        const emailControl = component.formReg.get('email');
+
+        emailControl?.setValue(email);
+
+        expect(emailControl?.valid).toBeTrue();
+      });
+    });
+
   });
 
   describe('Template rendering', () => {
