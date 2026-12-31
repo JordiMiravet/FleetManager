@@ -1,9 +1,10 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { UserCredential } from '@angular/fire/auth';
+import { FormControl } from '@angular/forms';
+import { provideRouter, Router } from '@angular/router';
 
 import { LoginPageComponent } from './login';
 import { AuthService } from '../../data-access/auth-service';
-import { provideRouter, Router } from '@angular/router';
 
 const userCredentialMock = {} as UserCredential;
 
@@ -383,6 +384,89 @@ describe('LoginPageComponent', () => {
       component.onSubmit();
 
       expect(loginSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call authService.login when the submit button is clicked with a valid form', () => {
+      fillForm();
+      fixture.detectChanges();
+
+      getSubmitButton().click();
+
+      expect(loginSpy).toHaveBeenCalledOnceWith(validCredentials);
+    });
+
+    it('should send the values typed in the inputs', () => {
+      const emailInput = getEmailInput();
+      const passwordInput = getPasswordInput();
+
+      emailInput.value = validCredentials.email;
+      emailInput.dispatchEvent(new Event('input'));
+      passwordInput.value = validCredentials.password;
+      passwordInput.dispatchEvent(new Event('input'));
+
+      getSubmitButton().click();
+
+      expect(loginSpy).toHaveBeenCalledOnceWith(validCredentials);
+    });
+
+    it('should show the field errors when the submit button is clicked with an empty form', () => {
+      getSubmitButton().click();
+      fixture.detectChanges();
+
+      expect(getEmailError().hidden).toBeFalse();
+      expect(getPasswordError().hidden).toBeFalse();
+    });
+
+    it('should not navigate when the form is invalid', () => {
+      component.onSubmit();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not set errorSubmit when login succeeds', async () => {
+      fillForm();
+
+      component.onSubmit();
+      await loginSpy.calls.mostRecent().returnValue;
+
+      expect(component.errorSubmit).toBe('');
+    });
+
+    it('should log the error when login fails', fakeAsync(() => {
+      const failure = new Error('Login failure');
+      loginSpy.and.returnValue(Promise.reject(failure));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+
+      expect(consoleSpy).toHaveBeenCalledOnceWith('Error:', failure);
+    }));
+
+    it('should not navigate when login fails', fakeAsync(() => {
+      loginSpy.and.returnValue(Promise.reject(new Error('Login failure')));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should render the submit error when login fails', fakeAsync(() => {
+      loginSpy.and.returnValue(Promise.reject(new Error('Login failure')));
+      fillForm();
+
+      component.onSubmit();
+      tick();
+      fixture.detectChanges();
+
+      expect(getSubmitError().textContent).toContain(component.formMsg.errors.invalidCredentials);
+    }));
+
+    it('should expose the form controls', () => {
+      expect(component.formControls.email).toBe(component.formLogin.controls['email'] as FormControl);
+      expect(component.formControls.password).toBe(component.formLogin.controls['password'] as FormControl);
     });
 
   });
