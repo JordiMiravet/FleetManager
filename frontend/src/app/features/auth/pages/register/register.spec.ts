@@ -29,6 +29,10 @@ describe('RegisterPageComponent', () => {
   const getLoginLink = (): HTMLAnchorElement => fixture.nativeElement.querySelector('.auth__link');
   const getNote = (): HTMLElement => fixture.nativeElement.querySelector('.auth__note');
 
+  const fillForm = (): void => {
+    component.formReg.setValue(validCredentials);
+  };
+
   beforeEach(async () => {
     registerSpy = jasmine.createSpy('register').and.resolveTo(userCredentialMock);
 
