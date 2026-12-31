@@ -232,6 +232,93 @@ describe('LoginPageComponent', () => {
 
     });
 
+    it('should render the login title in the legend', () => {
+      expect(getLegend().textContent).toContain(component.formMsg.title.login);
+    });
+
+    it('should render the email input with its type and placeholder', () => {
+      const input = getEmailInput();
+
+      expect(input.type).toBe('email');
+      expect(input.getAttribute('placeholder')).toBe(component.formMsg.fields.email.placeholder);
+    });
+
+    it('should render the password input with its type and placeholder', () => {
+      const input = getPasswordInput();
+
+      expect(input.type).toBe('password');
+      expect(input.getAttribute('placeholder')).toBe(component.formMsg.fields.password.placeholder);
+    });
+
+    it('should render the labels of the email and password inputs', () => {
+      const emailLabel = fixture.nativeElement.querySelector('label[for="emailLogin"]');
+      const passwordLabel = fixture.nativeElement.querySelector('label[for="passwordLogin"]');
+
+      expect(emailLabel.textContent.trim()).toBe(component.formMsg.fields.email.label);
+      expect(passwordLabel.textContent.trim()).toBe(component.formMsg.fields.password.label);
+    });
+
+    it('should render the submit button with its text', () => {
+      const button = getSubmitButton();
+
+      expect(button.type).toBe('submit');
+      expect(button.textContent?.trim()).toBe(component.formMsg.buttons.login);
+    });
+
+    it('should hide the field errors while the fields are untouched', () => {
+      expect(getEmailError().hidden).toBeTrue();
+      expect(getPasswordError().hidden).toBeTrue();
+    });
+
+    it('should set aria-invalid to false by default', () => {
+      expect(getEmailInput().getAttribute('aria-invalid')).toBe('false');
+      expect(getPasswordInput().getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it('should set aria-invalid to true when the email is invalid and touched', () => {
+      const emailControl = component.formLogin.get('email');
+
+      emailControl?.setValue('invalid-email');
+      emailControl?.markAsTouched();
+      fixture.detectChanges();
+
+      expect(getEmailInput().getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('should link the inputs to their errors only when they are invalid and touched', () => {
+      expect(getEmailInput().getAttribute('aria-describedby')).toBeNull();
+
+      const emailControl = component.formLogin.get('email');
+      emailControl?.setValue('invalid-email');
+      emailControl?.markAsTouched();
+      fixture.detectChanges();
+
+      expect(getEmailInput().getAttribute('aria-describedby')).toBe('login-email-error');
+    });
+
+    it('should not render the submit error by default', () => {
+      expect(getSubmitError()).toBeNull();
+    });
+
+    it('should render the submit error as an alert', () => {
+      component.errorSubmit = component.formMsg.errors.invalidCredentials;
+      fixture.detectChanges();
+
+      expect(getSubmitError().getAttribute('role')).toBe('alert');
+    });
+
+    it('should render the link to the register page', () => {
+      const link = getRegisterLink();
+
+      expect(link.getAttribute('href')).toBe('/auth/register');
+      expect(link.textContent?.trim()).toBe(component.formMsg.switch.toRegister.action);
+      expect(link.getAttribute('aria-label')).toBe(component.formMsg.aria.switch.toRegister);
+    });
+
+    it('should render the required fields note', () => {
+      expect(getNote().textContent?.trim()).toBe(component.formMsg.note);
+    });
+
   });
 
   describe('Interactions', () => {
