@@ -1,14 +1,11 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { Auth, UserCredential } from '@angular/fire/auth';
+import { UserCredential } from '@angular/fire/auth';
 
 import { LoginPageComponent } from './login';
 import { AuthService } from '../../data-access/auth-service';
 import { provideRouter, Router } from '@angular/router';
 
-const mockAuth = {
-  signInWithEmailAndPassword: jasmine.createSpy('signInWithEmailAndPassword').and.returnValue(Promise.resolve('usuario logueado')),
-  onAuthStateChanged: () => {}
-};
+const userCredentialMock = {} as UserCredential;
 
 const validCredentials = {
   email: 'test@example.com',
@@ -18,8 +15,9 @@ const validCredentials = {
 describe('LoginPageComponent', () => {
   let component: LoginPageComponent;
   let fixture: ComponentFixture<LoginPageComponent>;
-  let authService: AuthService;
   let loginSpy: jasmine.Spy;
+  let navigateSpy: jasmine.Spy;
+  let consoleSpy: jasmine.Spy;
 
   const getSubmitButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('button');
   const getEmailError = (): HTMLElement => fixture.nativeElement.querySelector('#login-email-error');
@@ -27,22 +25,23 @@ describe('LoginPageComponent', () => {
   const getSubmitError = (): HTMLElement => fixture.nativeElement.querySelector('.form__error--submit');
 
   beforeEach(async () => {
+    loginSpy = jasmine.createSpy('login').and.resolveTo(userCredentialMock);
+
     await TestBed.configureTestingModule({
       imports: [
         LoginPageComponent,
       ],
       providers: [
         provideRouter([]),
-        AuthService,
-        { provide: Auth, useValue: mockAuth },
+        { provide: AuthService, useValue: { login: loginSpy } },
       ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(LoginPageComponent);
     component = fixture.componentInstance;
 
-    authService = TestBed.inject(AuthService);
-    loginSpy = spyOn(authService, 'login').and.callThrough();
+    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    consoleSpy = spyOn(console, 'error');
 
     fixture.detectChanges();
   });
