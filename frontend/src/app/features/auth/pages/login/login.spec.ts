@@ -23,6 +23,11 @@ describe('LoginPageComponent', () => {
   const getEmailError = (): HTMLElement => fixture.nativeElement.querySelector('#login-email-error');
   const getPasswordError = (): HTMLElement => fixture.nativeElement.querySelector('#login-password-error');
   const getSubmitError = (): HTMLElement => fixture.nativeElement.querySelector('.form__error--submit');
+  const getEmailInput = (): HTMLInputElement => fixture.nativeElement.querySelector('#emailLogin');
+  const getPasswordInput = (): HTMLInputElement => fixture.nativeElement.querySelector('#passwordLogin');
+  const getLegend = (): HTMLElement => fixture.nativeElement.querySelector('.form__legend');
+  const getRegisterLink = (): HTMLAnchorElement => fixture.nativeElement.querySelector('.auth__link');
+  const getNote = (): HTMLElement => fixture.nativeElement.querySelector('.auth__note');
 
   beforeEach(async () => {
     loginSpy = jasmine.createSpy('login').and.resolveTo(userCredentialMock);
